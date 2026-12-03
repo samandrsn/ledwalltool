@@ -12,7 +12,8 @@
 <p align="center">
   <a href="../../releases/latest"><b>Download for macOS</b></a> ·
   <a href="docs/getting-started.md">Getting Started</a> ·
-  <a href="docs/README.md">Documentation</a>
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="LICENSE">MIT License</a>
 </p>
 
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
@@ -109,3 +110,11 @@ cd Packages/WallKit && swift test
 ## To be added based off of feedback
 - Being able to add 2-fers (and 3/4fers) to power runs and soca breakouts.
 - Backfeed labeling for data
+
+## License
+
+LED Wall Tool is open source under the [MIT License](LICENSE). You're free to use it, change it and share it, including for paid work, as long as the copyright notice stays with it.
+
+The archived web prototype in `archive/web-prototype` includes three.js, which has its own MIT license in `archive/web-prototype/app/vendor/three/LICENSE`.
+
+Product names such as Brompton, Tessera, Novastar, Unilumin, Absen, ROE, Revelux and Resolume are trademarks of their owners and are used only to describe compatible equipment.
