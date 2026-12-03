@@ -105,3 +105,7 @@ cd Packages/WallKit && swift test
 
 - Catalog figures are typical published specs. Check panels and processors against current manufacturer data before a show. Revelux entries are placeholders to fill in.
 - The 3D view is hidden in this release.
+
+## To be added based off of feedback
+- Being able to add 2-fers (and 3/4fers) to power runs and soca breakouts.
+- Backfeed labeling for data
