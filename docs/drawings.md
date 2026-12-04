@@ -11,7 +11,7 @@ The set is saved with the project, so ⇧⌘E exports again with the same settin
 | Number | Sheet |
 |---|---|
 | LED-000 | Cover and sheet index, system summary, general notes |
-| LED-001 | System overview: media server → processors and distros → walls |
+| LED-001 | System overview: inputs → processors and distros → walls |
 | LED-1xx | Data map for each wall |
 | LED-2xx | Power map for each wall |
 | LED-3xx | Structure and build: panel IDs, weight per column, curve-block schedule |

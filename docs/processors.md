@@ -10,7 +10,10 @@ Processors are numbered **1, 2, 3…**. Distribution units are lettered per proc
 |---|---|
 | Brompton | Tessera SX40 with XD distros, S8, S4 |
 | Novastar | VX4S, VX6s, VX400 Pro, VX600 Pro, VX1000 Pro, VX2000 Pro, VX16s, NovaPro UHD, NovaPro UHD Jr, COEX MX20, MX30, MX40 Pro |
+| Colorlight | X2, X4e, X8m, X16, Z6 PRO-G2 (fiber, 2 main + 2 backup) |
 | Your own | Any processor, as a processor profile |
+
+Colorlight figures use 655,360 px per Gigabit port at 60 Hz, 8-bit. The Z6 PRO-G2's 8.8 million pixel total is from Colorlight's site; the X-series totals come from distributor spec tables, so check them against your unit's spec sheet or make a processor profile with the exact numbers.
 
 ## Processor profiles
 
@@ -30,7 +33,7 @@ The NovaPro UHD and UHD Jr include Novastar's published 320,000 px per port at 1
 
 ## Fiber and converters
 
-Processors with optical outputs (NovaPro UHD, UHD Jr, VX16s) can run fiber to converters such as the **CVT10**, then Cat5e from the converter to the wall. Turn on **Fiber to CVT10** in the processor's inspector.
+Processors with optical outputs (NovaPro UHD, UHD Jr, VX16s, Colorlight Z6 PRO-G2) can run fiber to converters such as the **CVT10**, then Cat5e from the converter to the wall. Turn on **Fiber to CVT10** in the processor's inspector.
 
 - OPT 1 carries Ethernet ports 1–8 and OPT 2 carries 9–16. Only the outputs actually in use are counted.
 - **Run backup fiber** adds OPT 3 and OPT 4 as backups for OPT 1 and OPT 2. They're listed and counted separately, and add no capacity.
@@ -71,11 +74,21 @@ The **Processor Map** shows one processor's input canvas at a time, with every w
 - **Auto-Pack** arranges everything on the canvas, largest first.
 - Zoom with the toolbar buttons or pinch. The fit button resets the view.
 - **Export PNG…** saves a native-resolution pixel map for content creators.
-- Below the canvas, the media server mosaic shows which processor each output feeds.
+- Below the canvas, a multi-output media server shows its mosaic and which processor each output feeds.
 
-## Media servers
+## Inputs
 
-Add a media server for each playback machine. Set its GPU outputs (resolution and refresh rate) and the mosaic grid, for example four 3840×2160 outputs in a 4×1 mosaic. Each processor then picks the output that feeds it.
+An input is whatever sends video to a processor. Click **+** beside **Inputs** and pick a type:
+
+| Type | Starts with | Typical use |
+|---|---|---|
+| **Media Server** | four 3840×2160 outputs in a 4×1 mosaic | Disguise, Resolume, Pixera and other multi-output playback |
+| **Computer** | one 1920×1080 output | A laptop or playback machine with a single output |
+| **Switcher / Router** | one 1920×1080 output | Program out of a switcher such as an ATEM or E2 |
+| **SDI Source** | one 1080p59.94 SDI feed | A camera, converter or router feeding the processor over SDI |
+| **Other** | one 1920×1080 output | Anything else |
+
+Set each output's resolution and refresh rate. Mosaic columns and rows only appear once an input has more than one output. Each processor's **Input ▸ Fed from** picks the input and output that drive it. You can change an input's type later without losing its outputs.
 
 ## Resources
 
@@ -85,5 +98,5 @@ The **Resources** workspace gathers every check in one place:
 
 - **Checks:** every error and warning. Click one to jump to the wall or processor.
 - **Processors & Distribution:** meters for ports, distros, pixel load and input use, plus a grid of every port showing its load.
-- **Media Servers:** outputs used and which processors they feed.
+- **Inputs:** outputs used and which processors they feed.
 - **Walls and power:** size, resolution, weight and power per wall, and amps at every service voltage.

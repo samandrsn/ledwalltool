@@ -43,7 +43,7 @@ struct CompView: View {
                 .fixedSize()
                 Menu("Arrange") {
                     Button("Stage Layout (Unrolled)") { arrange { _ in nil } }
-                    Button("Match Media Server Outputs") { arrange(matchOutputs) }
+                    Button("Match Input Layout") { arrange(matchOutputs) }
                 }
                 .fixedSize()
                 Menu {
@@ -151,7 +151,7 @@ struct CompView: View {
                 TableColumn("Comp X, Y") { s in Text(verbatim: "\(s.compX), \(s.compY)").monospacedDigit() }
                 TableColumn("Size") { s in Text(verbatim: "\(s.w)×\(s.h)").monospacedDigit() }
                 TableColumn("Processor") { Text($0.processor) }
-                TableColumn("Server · Output") { s in Text(s.output.map { "\(s.server) · Out \($0)" } ?? "—") }
+                TableColumn("Input · Output") { s in Text(s.output.map { "\(s.server) · Out \($0)" } ?? "—") }
                 TableColumn("Output X, Y") { s in Text(verbatim: "\(s.outputX), \(s.outputY)").monospacedDigit() }
                 TableColumn("Desktop X, Y") { s in Text(verbatim: s.desktopX.map { "\($0), \(s.desktopY!)" } ?? "—").monospacedDigit() }
             }
@@ -209,7 +209,7 @@ struct CompView: View {
 
     private func exportSlices() {
         let p = store.project
-        var rows = [["Slice", "Comp X", "Comp Y", "Width", "Height", "Processor", "Server", "Output", "Output X", "Output Y", "Desktop X", "Desktop Y"]]
+        var rows = [["Slice", "Comp X", "Comp Y", "Width", "Height", "Processor", "Input", "Output", "Output X", "Output Y", "Desktop X", "Desktop Y"]]
         for s in Comp.slices(p, store.report) {
             rows.append([s.name, "\(s.compX)", "\(s.compY)", "\(s.w)", "\(s.h)", s.processor, s.server, s.output.map(String.init) ?? "",
                          "\(s.outputX)", "\(s.outputY)", s.desktopX.map(String.init) ?? "", s.desktopY.map(String.init) ?? ""])

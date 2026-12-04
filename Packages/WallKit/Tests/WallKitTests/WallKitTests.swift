@@ -261,4 +261,48 @@ final class WallKitTests: XCTestCase {
         p.walls[0].power.ferOverrides = [0: 2]
         XCTAssertEqual(Analysis.analyze(p).walls[p.walls[0].id]!.powerRuns[0].legs.count, 2)
     }
+
+    func testInputsKeepOldFilesAndDefaultByKind() throws {
+        // A file from before 1.2 has no input kind: it was a media server.
+        var p = LEDProject.starter()
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(p)) as! [String: Any]
+        var servers = json["servers"] as! [[String: Any]]
+        servers[0].removeValue(forKey: "kind")
+        json["servers"] = servers
+        let old = try JSONDecoder().decode(LEDProject.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.servers[0].inputKind, .mediaServer)
+        XCTAssertEqual(old.servers[0].outputLabel(1), "Output 2")
+
+        let sdi = MediaServer(name: "Camera", kind: .sdi)
+        XCTAssertEqual(sdi.outputs.count, 1)
+        XCTAssertEqual(sdi.outputs[0].hz, 59.94)
+        XCTAssertEqual(sdi.outputLabel(0), "SDI 1")
+        XCTAssertEqual(MediaServer(name: "Laptop", kind: .computer).outputs.map(\.w), [1920])
+
+        // A one-output computer feeding a processor round-trips with its kind.
+        p.servers = [MediaServer(name: "Laptop", kind: .computer)]
+        p.processors[0].sourceID = p.servers[0].id
+        p.processors[0].sourceOutput = 0
+        let back = try JSONDecoder().decode(LEDProject.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(back.servers[0].kind, .computer)
+        XCTAssertEqual(Analysis.analyze(back).servers[p.servers[0].id]?.cells.count, 1)
+    }
+
+    func testColorlightAndNewPanelsInCatalog() {
+        let z6 = ProcessorModel.clZ6ProG2.spec
+        XCTAssertTrue(z6.hasOptical)
+        XCTAssertEqual(z6.opticalPorts * z6.portsPerOptical, z6.directPorts)
+        XCTAssertTrue(ProcessorModel.byVendor.contains { $0.0 == "Colorlight" })
+        XCTAssertNotNil(PanelLibrary.all.first { $0.mfr == "Artfox" && $0.name.hasPrefix("Flex Pro P2.9L") })
+        XCTAssertTrue(PanelLibrary.all.filter { $0.mfr == "Artfox" }.allSatisfy(\.needsCheck))   // no published power
+        XCTAssertNotNil(PanelLibrary.all.first { $0.mfr == "Imagine Screens" })
+        // Every library panel has a pitch that matches its size within a few percent on both axes.
+        for s in PanelLibrary.all {
+            let px = s.mmW / Double(s.pxW), py = s.mmH / Double(s.pxH)
+            XCTAssertEqual(px, py, accuracy: px * 0.04, "\(s.mfr) \(s.name)")
+        }
+        // Names are unique within a manufacturer (menus and My Panels key on them).
+        let keys = PanelLibrary.all.map { "\($0.mfr)|\($0.name)" }
+        XCTAssertEqual(Set(keys).count, keys.count)
+    }
 }

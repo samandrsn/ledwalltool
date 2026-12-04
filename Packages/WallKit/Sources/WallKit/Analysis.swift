@@ -381,18 +381,18 @@ public enum Analysis {
         for server in project.servers {
             var feeds: [Int: [UUID]] = [:]
             for proc in project.processors where proc.sourceID == server.id {
-                guard let o = server.outputs[safe: proc.sourceOutput] else { add(.error, "\(proc.name): \(server.name) has no output \(proc.sourceOutput + 1)", proc: proc.id); continue }
-                if proc.inputW > o.w || proc.inputH > o.h { add(.error, "\(proc.name): input \(proc.inputW)×\(proc.inputH) larger than \(server.name) output \(proc.sourceOutput + 1) (\(o.w)×\(o.h))", proc: proc.id) }
-                if abs(o.hz - s.frameRate) > 0.01 { add(.warning, "\(server.name) output \(proc.sourceOutput + 1) runs at \(fmt(o.hz)) Hz but the project is \(fmt(s.frameRate)) Hz", proc: proc.id) }
+                guard let o = server.outputs[safe: proc.sourceOutput] else { add(.error, "\(proc.name): \(server.name) has no \(server.outputLabel(proc.sourceOutput))", proc: proc.id); continue }
+                if proc.inputW > o.w || proc.inputH > o.h { add(.error, "\(proc.name): input \(proc.inputW)×\(proc.inputH) larger than \(server.name) \(server.outputLabel(proc.sourceOutput)) (\(o.w)×\(o.h))", proc: proc.id) }
+                if abs(o.hz - s.frameRate) > 0.01 { add(.warning, "\(server.name) \(server.outputLabel(proc.sourceOutput)) runs at \(fmt(o.hz)) Hz but the project is \(fmt(s.frameRate)) Hz", proc: proc.id) }
                 feeds[proc.sourceOutput, default: []].append(proc.id)
             }
-            for (o, procs) in feeds where procs.count > 1 { add(.info, "\(server.name) output \(o + 1) feeds \(procs.count) processors (needs a splitter/DA; identical canvas)") }
+            for (o, procs) in feeds where procs.count > 1 { add(.info, "\(server.name) \(server.outputLabel(o)) feeds \(procs.count) processors (needs a splitter/DA; identical canvas)") }
             if server.outputs.count > server.mosaicCols * server.mosaicRows { add(.warning, "\(server.name): mosaic grid \(server.mosaicCols)×\(server.mosaicRows) is smaller than its \(server.outputs.count) outputs") }
             let cells = mosaic(server)
             rep.servers[server.id] = ServerReport(server: server, feeds: feeds, cells: cells,
                                                   canvasW: cells.map { $0.x + $0.w }.max() ?? 0, canvasH: cells.map { $0.y + $0.h }.max() ?? 0)
         }
-        for proc in project.processors where proc.sourceID == nil { add(.info, "\(proc.name): no media server output assigned", proc: proc.id) }
+        for proc in project.processors where proc.sourceID == nil { add(.info, "\(proc.name): no input assigned", proc: proc.id) }
 
         // Power: label circuits, balance phases round-robin across the whole set.
         let legs = s.voltage == .v120 ? ["L1", "L2", "L3"] : ["L1-L2", "L2-L3", "L3-L1"]

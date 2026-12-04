@@ -409,6 +409,42 @@ public struct VideoOutput: Codable, Hashable, Sendable {
     public init(w: Int = 3840, h: Int = 2160, hz: Double = 60) { self.w = w; self.h = h; self.hz = hz }
 }
 
+/// What kind of source feeds the processors. Stored on `MediaServer` (kept as the type name for file compatibility).
+public enum InputKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case mediaServer, computer, switcher, sdi, other
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .mediaServer: "Media Server"
+        case .computer: "Computer"
+        case .switcher: "Switcher / Router"
+        case .sdi: "SDI Source"
+        case .other: "Other"
+        }
+    }
+    /// SF Symbol for lists.
+    public var symbol: String {
+        switch self {
+        case .mediaServer: "display.2"
+        case .computer: "desktopcomputer"
+        case .switcher: "rectangle.split.3x1"
+        case .sdi: "cable.coaxial"
+        case .other: "rectangle.on.rectangle"
+        }
+    }
+    /// Label for the free-text device field.
+    public var deviceLabel: String {
+        switch self {
+        case .mediaServer: "GPU"
+        case .computer: "Graphics"
+        case .switcher, .other: "Model"
+        case .sdi: "Format"
+        }
+    }
+    public var outputNoun: String { self == .sdi ? "SDI" : "Output" }
+}
+
+/// An input: anything that sends video to the processors — a media server, a computer, a switcher, an SDI feed.
 public struct MediaServer: Codable, Identifiable, Hashable, Sendable {
     public var id = UUID()
     public var name: String
@@ -416,7 +452,31 @@ public struct MediaServer: Codable, Identifiable, Hashable, Sendable {
     public var outputs: [VideoOutput] = Array(repeating: VideoOutput(), count: 4)
     public var mosaicCols = 4
     public var mosaicRows = 1
+    /// nil = a file from before 1.2, which only had media servers.
+    public var kind: InputKind?
     public init(name: String) { self.name = name }
+
+    /// A new input with sensible defaults for its kind.
+    public init(name: String, kind: InputKind) {
+        self.name = name
+        self.kind = kind
+        switch kind {
+        case .mediaServer:
+            break
+        case .computer:
+            gpu = ""; outputs = [VideoOutput(w: 1920, h: 1080)]; mosaicCols = 1
+        case .switcher:
+            gpu = ""; outputs = [VideoOutput(w: 1920, h: 1080)]; mosaicCols = 1
+        case .sdi:
+            gpu = "1080p59.94"; outputs = [VideoOutput(w: 1920, h: 1080, hz: 59.94)]; mosaicCols = 1
+        case .other:
+            gpu = ""; outputs = [VideoOutput(w: 1920, h: 1080)]; mosaicCols = 1
+        }
+    }
+
+    public var inputKind: InputKind { kind ?? .mediaServer }
+    /// "Output 2", "SDI 2"…
+    public func outputLabel(_ k: Int) -> String { "\(inputKind.outputNoun) \(k + 1)" }
 }
 
 // MARK: - Project
@@ -503,7 +563,7 @@ public struct LEDProject: Codable, Hashable, Sendable {
     public static func starter() -> LEDProject {
         var p = LEDProject()
         p.panelTypes = [PanelType(PanelLibrary.named("Unilumin UPAD IV 2.6")), PanelType(PanelLibrary.named("Absen Polaris PL3.9 XL"))]
-        let server = MediaServer(name: "Media Server 1")
+        let server = MediaServer(name: "Media Server 1", kind: .mediaServer)
         var proc = Processor(index: 0)
         proc.sourceID = server.id
         var wall = Wall(name: "Main Wall", colorHex: Wall.palette[0], panelTypeID: p.panelTypes[0].id, cols: 16, rows: 8)

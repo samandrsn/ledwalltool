@@ -41,8 +41,10 @@ struct LEDWallToolApp: App {
                 Button("Cable Pull List (CSV)…") { Exporters.exportCablePullList(store) }
                 Button("Resource Report (CSV)…") { Exporters.exportCSV(store) }
                 Divider()
-                Button("Export Panel Library…") { Exporters.exportPanelLibrary(store) }
-                Button("Import Panel Library…") { Exporters.importPanelLibrary(store) }
+                Button("Export Project Panels…") { Exporters.exportPanelLibrary(store) }
+                Button("Import Panels into Project…") { Exporters.importPanelLibrary(store) }
+                Button("Export My Panels…") { Exporters.exportMyPanels() }
+                Button("Import into My Panels…") { Exporters.importMyPanels(store) }
                 Divider()
                 Button("Export Processor Profiles…") { Exporters.exportProcessorProfiles(store) }
                 Button("Import Processor Profiles…") { Exporters.importProcessorProfiles(store) }
@@ -117,10 +119,14 @@ struct ContentView: View {
                 Menu {
                     Button("Wall") { selection = .wall(store.addWall()) }
                     Button("Processor") { selection = .processor(store.addProcessor()) }
-                    Button("Media Server") { selection = .server(store.addServer()) }
-                    Button("Panel Type") { selection = .panelType(store.addPanelType()) }
+                    Menu("Input") {
+                        ForEach(InputKind.allCases) { k in Button(k.title) { selection = .server(store.addServer(k)) } }
+                    }
+                    Menu("Panel Type") {
+                        PanelLibraryMenu(includeBlank: true) { selection = .panelType(store.addPanelType($0)) }
+                    }
                 } label: { Label("Add", systemImage: "plus") }
-                .help("Add a wall, processor, media server or panel type")
+                .help("Add a wall, processor, input or panel type")
 
                 Button { Exporters.printDrawings(store) } label: { Label("Print Drawings", systemImage: "printer") }
                     .help("Print data & power drawings")

@@ -61,14 +61,24 @@ struct SidebarView: View {
             Section {
                 ForEach(p.servers) { s in
                     HStack {
-                        Label(s.name, systemImage: "display.2")
+                        Label(s.name, systemImage: s.inputKind.symbol)
                         Spacer()
                         Text("\(s.outputs.count) out").foregroundStyle(.secondary).font(.caption)
                     }
                     .tag(Selection.server(s.id))
                     .contextMenu { Button("Delete", role: .destructive) { store.deleteServer(s.id); selection = .project } }
                 }
-            } header: { header("Media Servers") { selection = .server(store.addServer()) } }
+            } header: {
+                HStack {
+                    Text("Inputs")
+                    Spacer()
+                    Menu {
+                        ForEach(InputKind.allCases) { k in Button(k.title) { selection = .server(store.addServer(k)) } }
+                    } label: { Image(systemName: "plus") }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .help("Add an input: media server, computer, switcher or SDI source")
+                }
+            }
 
             Section {
                 ForEach(p.panelTypes) { t in
@@ -88,10 +98,10 @@ struct SidebarView: View {
                     Text("Panel Types")
                     Spacer()
                     Menu {
-                        PanelLibraryMenu { selection = .panelType(store.addPanelType($0)) }
+                        PanelLibraryMenu(includeBlank: true) { selection = .panelType(store.addPanelType($0)) }
                     } label: { Image(systemName: "plus") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    .help("Add a panel type from the library")
+                    .help("Add a panel: type one in, or pick from My Panels or the library")
                 }
             }
 

@@ -16,7 +16,7 @@ extension LEDProject {
         p.panelTypes = [PanelType(PanelLibrary.named("Unilumin UPAD IV 2.6")), PanelType(PanelLibrary.named("Absen Polaris PL3.9 XL"))]
         let upad = p.panelTypes[0].id
 
-        let server = MediaServer(name: "Media Server")
+        let server = MediaServer(name: "Media Server", kind: .mediaServer)
         p.servers = [server]
         p.processors = (0..<4).map { i in
             var pr = Processor(index: i)

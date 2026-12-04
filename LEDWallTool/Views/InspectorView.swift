@@ -477,14 +477,14 @@ struct ProcessorInspector: View {
                          + " The cable list shows fiber to each \(spec.converterName.isEmpty ? "converter" : spec.converterName) and Cat5e from there to the wall.")
                 }
             }
-            Section("Source") {
-                Picker("Media server", selection: $proc.sourceID) {
+            Section("Input") {
+                Picker("Fed from", selection: $proc.sourceID) {
                     Text("None").tag(UUID?.none)
                     ForEach(p.servers) { Text($0.name).tag(Optional($0.id)) }
                 }
                 if let s = p.servers.first(where: { $0.id == proc.sourceID }) {
                     Picker("Output", selection: $proc.sourceOutput) {
-                        ForEach(s.outputs.indices, id: \.self) { k in Text(verbatim: "Out \(k + 1) — \(s.outputs[k].w)×\(s.outputs[k].h)").tag(k) }
+                        ForEach(s.outputs.indices, id: \.self) { k in Text(verbatim: "\(s.outputLabel(k)) — \(s.outputs[k].w)×\(s.outputs[k].h)").tag(k) }
                     }
                 }
             }
@@ -532,13 +532,48 @@ extension ProcessorInspector {
 
 /// The panel library grouped by manufacturer; estimates are marked so nobody plans off them unawares.
 struct PanelLibraryMenu: View {
+    @ObservedObject private var mine = MyPanels.shared
+    /// Adds a "New Custom Panel…" item that starts from a blank spec.
+    var includeBlank = false
     let pick: (PanelSpec) -> Void
     var body: some View {
+        if includeBlank {
+            Button("New Custom Panel…") { pick(.blank) }
+            Divider()
+        }
+        if !mine.panels.isEmpty {
+            Menu("My Panels") {
+                ForEach(mine.panels, id: \.self) { s in Button("\(s.mfr) \(s.name)") { pick(s) } }
+            }
+            Divider()
+        }
         let groups = Dictionary(grouping: PanelLibrary.all, by: \.mfr)
         ForEach(groups.keys.sorted(), id: \.self) { mfr in
             Menu(mfr) {
                 ForEach(groups[mfr]!, id: \.name) { s in Button(s.needsCheck ? "\(s.name) — check specs" : s.name) { pick(s) } }
             }
+        }
+    }
+}
+
+/// Save / update / remove the panel in the user's own library.
+private struct MyPanelsSection: View {
+    @ObservedObject private var mine = MyPanels.shared
+    let spec: PanelSpec
+    var body: some View {
+        Section {
+            if !mine.contains(spec) {
+                Button { mine.save(spec) } label: { Label("Save to My Panels", systemImage: "star") }
+            } else {
+                if mine.differs(spec) {
+                    Button { mine.save(spec) } label: { Label("Update My Panels", systemImage: "arrow.triangle.2.circlepath") }
+                } else {
+                    Label("Saved in My Panels", systemImage: "star.fill").foregroundStyle(.secondary)
+                }
+                Button("Remove from My Panels", role: .destructive) { mine.remove(spec) }
+            }
+        } footer: {
+            Text("My Panels are saved on this Mac and show up in the panel menus of every project.")
         }
     }
 }
@@ -623,7 +658,7 @@ struct ProcessorProfileInspector: View {
     }
 }
 
-// MARK: - Media server
+// MARK: - Input
 
 struct ServerInspector: View {
     @EnvironmentObject private var store: ProjectStore
@@ -635,16 +670,22 @@ struct ServerInspector: View {
         Form {
             Section {
                 TextField("Name", text: $server.name)
-                TextField("GPU", text: $server.gpu)
+                Picker("Type", selection: Binding(get: { server.inputKind }, set: { server.kind = $0 })) {
+                    ForEach(InputKind.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                }
+                TextField(server.inputKind.deviceLabel, text: $server.gpu, prompt: Text(server.inputKind == .sdi ? "e.g. 1080p59.94" : "Optional"))
                 IntField(label: "Outputs", value: Binding(get: { server.outputs.count }, set: { n in
                     let n = max(1, min(16, n))
                     while server.outputs.count < n { server.outputs.append(server.outputs.last ?? VideoOutput()) }
                     server.outputs = Array(server.outputs.prefix(n))
                 }), range: 1...16, stepper: true)
-                IntField(label: "Mosaic columns", value: $server.mosaicCols, range: 1...16, stepper: true)
-                IntField(label: "Mosaic rows", value: $server.mosaicRows, range: 1...16, stepper: true)
-            } header: { Text("Media Server") } footer: {
-                if let r { Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)") }
+                if server.outputs.count > 1 {
+                    IntField(label: "Mosaic columns", value: $server.mosaicCols, range: 1...16, stepper: true)
+                    IntField(label: "Mosaic rows", value: $server.mosaicRows, range: 1...16, stepper: true)
+                }
+            } header: { Text("Input") } footer: {
+                if server.outputs.count > 1, let r { Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)") }
+                else { Text("Anything that sends video to a processor: a media server, a laptop or playback computer, a switcher, or an SDI feed.") }
             }
             ForEach(server.outputs.indices, id: \.self) { k in
                 Section {
@@ -653,10 +694,10 @@ struct ServerInspector: View {
                     Picker("Refresh", selection: $server.outputs[k].hz) { ForEach(frameRates, id: \.self) { Text("\(fmt($0)) Hz").tag($0) } }
                 } header: {
                     let feeds = store.project.processors.filter { $0.sourceID == server.id && $0.sourceOutput == k }.map(\.name)
-                    Text("Output \(k + 1)\(feeds.isEmpty ? " — unused" : " → " + feeds.joined(separator: ", "))")
+                    Text("\(server.outputLabel(k))\(feeds.isEmpty ? " — unused" : " → " + feeds.joined(separator: ", "))")
                 }
             }
-            Section { Button("Delete Media Server", role: .destructive) { let id = server.id; selection = .project; store.deleteServer(id) } }
+            Section { Button("Delete Input", role: .destructive) { let id = server.id; selection = .project; store.deleteServer(id) } }
         }
     }
 }
@@ -679,6 +720,7 @@ struct PanelTypeInspector: View {
                 TextField("Manufacturer", text: $type.spec.mfr)
                 TextField("Model", text: $type.spec.name)
             } header: { Text("Panel Type") }
+            MyPanelsSection(spec: type.spec)
             if type.spec.needsCheck {
                 Section {
                     Label("Weight and power are catalog estimates. Check them against the manufacturer's spec sheet before planning power.", systemImage: "exclamationmark.triangle.fill")

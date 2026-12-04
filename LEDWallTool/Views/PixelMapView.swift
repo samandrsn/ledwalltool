@@ -37,7 +37,7 @@ struct PixelMapView: View {
                     ScrollView([.vertical, .horizontal]) {
                         VStack(alignment: .leading, spacing: 18) {
                             canvas(proc, width: geo.size.width - 48, height: geo.size.height - 80)
-                            if let sid = proc.sourceID, let sr = store.report.servers[sid] { mosaic(sr, width: geo.size.width - 48) }
+                            if let sid = proc.sourceID, let sr = store.report.servers[sid], sr.server.outputs.count > 1 { mosaic(sr, width: geo.size.width - 48) }
                         }
                         .padding(24)
                         .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .topLeading)

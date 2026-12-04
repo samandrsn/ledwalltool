@@ -52,7 +52,7 @@ enum Drawings {
 
         if o.system {
             pages.append(Page(number: "LED-001", title: "System Overview — Signal Flow", view: "SCHEMATIC",
-                              notes: "Media server outputs feed processors; processors feed distros and walls. Line weight indicates port count.") { s, a in systemSheet(s, a, p, rep) })
+                              notes: "Input outputs (media servers, computers, switchers, SDI) feed processors; processors feed distros and walls. Line weight indicates port count.") { s, a in systemSheet(s, a, p, rep) })
         }
         func series(_ base: Int, _ enabled: Bool, _ kind: String, _ draw: @escaping (Sheet, CGRect, Wall, Bool) -> Void, _ notes: String) {
             guard enabled else { return }
@@ -742,7 +742,7 @@ enum Drawings {
 
     static func systemSheet(_ s: Sheet, _ a: CGRect, _ p: LEDProject, _ rep: Report) {
         let k = s.k
-        heading(s, a, "System Overview — Signal Flow", "Media servers → processors & distros → walls")
+        heading(s, a, "System Overview — Signal Flow", "Inputs → processors & distros → walls")
         let colW = (a.width - 80 * k) / 3
         let colX = [a.minX, a.minX + colW + 40 * k, a.minX + 2 * (colW + 40 * k)]
         var anchors: [String: CGPoint] = [:]
@@ -754,10 +754,10 @@ enum Drawings {
         var y = a.minY + 50 * k
         for srv in p.servers {
             let h = 46 * k + CGFloat(srv.outputs.count) * 14 * k
-            box(CGRect(x: colX[0], y: y, width: colW, height: h), srv.name, [srv.gpu], .black)
+            box(CGRect(x: colX[0], y: y, width: colW, height: h), srv.name, [([srv.inputKind.title] + (srv.gpu.isEmpty ? [] : [srv.gpu])).joined(separator: " · ")], .black)
             for (kk, o) in srv.outputs.enumerated() {
                 let oy = y + 42 * k + CGFloat(kk) * 14 * k
-                s.text("OUT \(kk + 1): \(o.w)×\(o.h) @ \(fmt(o.hz))", CGPoint(x: colX[0] + 14 * k, y: oy + 3 * k), 7.5 * k)
+                s.text("\(srv.outputLabel(kk).uppercased()): \(o.w)×\(o.h) @ \(fmt(o.hz))", CGPoint(x: colX[0] + 14 * k, y: oy + 3 * k), 7.5 * k)
                 anchors["\(srv.id):\(kk)"] = CGPoint(x: colX[0] + colW, y: oy)
             }
             y += h + 14 * k

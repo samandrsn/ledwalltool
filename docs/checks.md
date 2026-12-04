@@ -27,11 +27,11 @@ Every change re-runs the checks. Errors (red) mean something won't work as drawn
 | *canvas falls outside the input* | A wall or section sits past the edge of the processor's input. Drag it in the Processor Map, or use Auto-Pack. |
 | *overlap on the input canvas* (warning) | Two walls share canvas pixels, so they'll show the same content. Fine for mirrored walls; otherwise move one. |
 
-## Media servers
+## Inputs
 
 | Message | Meaning and fix |
 |---|---|
-| *input larger than the server output* | The processor's input is bigger than the GPU output feeding it. |
+| *input larger than the input's output* | The processor's input is bigger than the output (or SDI feed) driving it. |
 | *output runs at X Hz but the project is Y Hz* (warning) | Match the output refresh rate to the project frame rate. |
 | *mosaic grid is smaller than its outputs* (warning) | Increase the mosaic columns or rows. |
 | *output N feeds several processors* (info) | Those processors need a splitter or DA and get identical content. |

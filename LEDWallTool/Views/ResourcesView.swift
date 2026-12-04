@@ -34,7 +34,7 @@ struct ResourcesView: View {
                 }
 
                 if !p.servers.isEmpty {
-                    section("Media Servers") {
+                    section("Inputs") {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 14, alignment: .top)], spacing: 14) {
                             ForEach(p.servers) { srv in
                                 if let r = rep.servers[srv.id] {
@@ -44,16 +44,18 @@ struct ResourcesView: View {
                                             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
                                                 ForEach(srv.outputs.indices, id: \.self) { k in
                                                     GridRow {
-                                                        Text("Out \(k + 1)").foregroundStyle(.secondary)
+                                                        Text(srv.outputLabel(k)).foregroundStyle(.secondary)
                                                         Text(verbatim: "\(srv.outputs[k].w)×\(srv.outputs[k].h) @ \(fmt(srv.outputs[k].hz))")
                                                         Text((r.feeds[k] ?? []).compactMap { id in p.processors.first { $0.id == id }?.name }.joined(separator: ", ").ifEmpty("—"))
                                                     }
                                                 }
                                             }
-                                            Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)").font(.caption).foregroundStyle(.secondary)
+                                            if srv.outputs.count > 1 {
+                                                Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)").font(.caption).foregroundStyle(.secondary)
+                                            }
                                         }
                                         .monospacedDigit()
-                                    } label: { Text("\(srv.name)  ").bold() + Text(srv.gpu).foregroundColor(.secondary) }
+                                    } label: { Text("\(srv.name)  ").bold() + Text(([srv.inputKind.title] + (srv.gpu.isEmpty ? [] : [srv.gpu])).joined(separator: " · ")).foregroundColor(.secondary) }
                                 }
                             }
                         }

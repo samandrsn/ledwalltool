@@ -126,6 +126,23 @@ enum Exporters {
         save(d, name: "Panel Library.json", type: .json)
     }
 
+    static func exportMyPanels() {
+        let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let d = try? e.encode(MyPanels.shared.panels) else { return }
+        save(d, name: "My Panels.json", type: .json)
+    }
+
+    /// Reads a panel library file (Export Project Panels or Export My Panels) into My Panels.
+    static func importMyPanels(_ store: ProjectStore) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let specs = try JSONDecoder().decode([PanelSpec].self, from: Data(contentsOf: url))
+            MyPanels.shared.save(specs)
+        } catch { store.alert("Couldn't import \(url.lastPathComponent)", error.localizedDescription) }
+    }
+
     static func importPanelLibrary(_ store: ProjectStore) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]

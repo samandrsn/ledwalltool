@@ -224,8 +224,9 @@ final class ProjectStore: ObservableObject {
     }
 
     @discardableResult
-    func addServer() -> UUID {
-        let s = MediaServer(name: "Media Server \(project.servers.count + 1)")
+    func addServer(_ kind: InputKind = .mediaServer) -> UUID {
+        let n = project.servers.filter { $0.inputKind == kind }.count + 1
+        let s = MediaServer(name: "\(kind.title) \(n)", kind: kind)
         project.servers.append(s)
         return s.id
     }

@@ -6,7 +6,7 @@ This guide walks through the window and takes one wall from nothing to a printed
 
 ![The main window](images/app-data.png)
 
-- **Sidebar (left).** Project Settings, then your **Walls**, **Processors**, **Media Servers** and **Panel Types**. Click the **+** beside a heading to add one. Right-click a wall to add a header, a left or right wing, duplicate it or delete it.
+- **Sidebar (left).** Project Settings, then your **Walls**, **Processors**, **Inputs** and **Panel Types**. Click the **+** beside a heading to add one. Right-click a wall to add a header, a left or right wing, duplicate it or delete it.
 - **Workspaces (top).** Switch between **2D Map**, **Processor Map**, **Comp & Mask** and **Resources**.
 - **Inspector (right).** Settings for whatever is selected in the sidebar. Hide or show it with the right-most toolbar button.
 - **Status bar (bottom).** Set totals: panels, pixels, weight, power, amps, circuits and data runs. The right end shows errors and warnings: hover to list them, click for the full list.
@@ -22,7 +22,13 @@ Click **Project Settings** at the top of the sidebar (or press ⌘,).
 
 ## 2. Add a panel type
 
-Click **+** beside **Panel Types** and pick a panel from the library (Unilumin UPAD IV, Absen Polaris and A3 Pro, ROE, Revelux and generics). Select it to adjust pixels, size, weight, power, max panels per data port and max panels per power link.
+Click **+** beside **Panel Types** and pick a panel from the library (Absen, Artfox, Imagine Screens, ROE, Unilumin, Revelux, THOR and generics), or choose **New Custom Panel…** and type one in from its spec sheet. Select it to adjust pixels, size, weight, power, max panels per data port and max panels per power link.
+
+### My Panels
+
+Panels you use often can live in **My Panels**, a library saved on your Mac that shows up in every project. Select a panel type and click **Save to My Panels**; it then appears at the top of every panel menu. Edit a saved panel and click **Update My Panels** to keep the library in step, or **Remove from My Panels** to drop it.
+
+To share panels with your crew, use **Export ▸ Export My Panels…** and have them use **Export ▸ Import into My Panels…**. **Export Project Panels…** and **Import Panels into Project…** do the same for just the current project. All four use the same JSON format.
 
 ## 3. Add a wall
 

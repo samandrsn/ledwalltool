@@ -9,7 +9,7 @@ The **Comp & Mask** workspace lays out the whole content composition (for exampl
 New walls start in an unrolled **stage layout**: headers sit above their wall, wings beside it, and groups run left to right in stage order. You can change that:
 
 - **Arrange ▸ Stage Layout (Unrolled)** resets to the stage layout.
-- **Arrange ▸ Match Media Server Outputs** places each wall where it lands on the media server's mosaic desktop.
+- **Arrange ▸ Match Input Layout** places each wall where it lands on its input's output (or mosaic desktop, for a multi-output media server).
 - **Drag** a wall to move it. **Snap to panels** keeps it on the panel grid. The first drag pins every wall where it is, so others don't shift.
 - **Walls** hides walls from the comp, for example ones fed from another server. The wall inspector also has **Include in comp** and Comp X/Y.
 

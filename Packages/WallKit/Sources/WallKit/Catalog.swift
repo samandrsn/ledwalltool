@@ -24,6 +24,12 @@ public struct PanelSpec: Codable, Hashable, Sendable {
     public var needsCheck: Bool { verified == false }
 }
 
+extension PanelSpec {
+    /// Starting point for a panel the user types in from a spec sheet.
+    public static let blank = PanelSpec(mfr: "Custom", name: "New Panel", pxW: 128, pxH: 128, mmW: 500, mmH: 500, mmD: 80,
+                                        kg: 8, wMax: 150, wAvg: 50, verified: nil)
+}
+
 public enum PanelLibrary {
     private static func panel(_ mfr: String, _ name: String, px: (Int, Int), mm: (Double, Double), depth: Double, kg: Double,
                               w: (Double, Double), perPort: Int = 0, perLink: Int = 0, verified: Bool) -> PanelSpec {
@@ -65,6 +71,31 @@ public enum PanelLibrary {
         panel("THOR", "3.9 (500×500) — enter specs", px: (128, 128), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
         panel("Revelux", "2.6 (500×500) — enter specs", px: (192, 192), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
         panel("Revelux", "3.9 (500×1000) — enter specs", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.0, w: (300, 100), verified: false),
+        // Artfox (artfox.net Flex Pro / Smart Pro spec sheets: pixels, size and weight; no power or depth published,
+        // so power and depth are estimates and the panels show "check specs")
+        panel("Artfox", "Flex Pro P2.9L (500×1000)", px: (168, 336), mm: (500, 1000), depth: 85, kg: 13.8, w: (280, 95), verified: false),
+        panel("Artfox", "Flex Pro P3.9L (500×1000)", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.8, w: (270, 90), verified: false),
+        panel("Artfox", "Flex Pro P2.6L (500×1000)", px: (192, 384), mm: (500, 1000), depth: 85, kg: 13.8, w: (280, 95), verified: false),
+        panel("Artfox", "Flex Pro P1.9L (500×1000)", px: (256, 512), mm: (500, 1000), depth: 85, kg: 13.8, w: (300, 100), verified: false),
+        panel("Artfox", "Flex Pro P3.9L outdoor (500×1000)", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.8, w: (500, 170), verified: false),
+        panel("Artfox", "Flex Pro P2.9 (500×500)", px: (168, 168), mm: (500, 500), depth: 85, kg: 8, w: (140, 48), verified: false),
+        panel("Artfox", "Flex Pro P3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 85, kg: 8, w: (135, 45), verified: false),
+        panel("Artfox", "Flex Pro P2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 85, kg: 8, w: (140, 48), verified: false),
+        panel("Artfox", "Flex Pro P2.5 (500×500)", px: (200, 200), mm: (500, 500), depth: 85, kg: 8, w: (140, 48), verified: false),
+        panel("Artfox", "Flex Pro P1.9 (500×500)", px: (256, 256), mm: (500, 500), depth: 85, kg: 8, w: (150, 50), verified: false),
+        panel("Artfox", "Smart Pro P3.9L (500×1000)", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.8, w: (270, 90), verified: false),
+        panel("Artfox", "Smart Pro P2.9L (500×1000)", px: (168, 336), mm: (500, 1000), depth: 85, kg: 13.8, w: (280, 95), verified: false),
+        panel("Artfox", "Smart Pro P4.8L (500×1000)", px: (104, 208), mm: (500, 1000), depth: 85, kg: 13.8, w: (260, 85), verified: false),
+        panel("Artfox", "Smart Pro P3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 85, kg: 8, w: (135, 45), verified: false),
+        panel("Artfox", "Smart Pro P2.9 (500×500)", px: (168, 168), mm: (500, 500), depth: 85, kg: 8, w: (140, 48), verified: false),
+        // Imagine Screens (imaginescreens.com product page: size, weight, max/typical power; pixels follow from the pitch)
+        panel("Imagine Screens", "Variant 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 66, kg: 7.3, w: (120, 50), verified: true),
+        panel("Imagine Screens", "Variant 2.9 (500×500)", px: (168, 168), mm: (500, 500), depth: 66, kg: 7.3, w: (120, 50), verified: true),
+        panel("Imagine Screens", "Variant 2.5 (500×500)", px: (200, 200), mm: (500, 500), depth: 66, kg: 7.3, w: (120, 50), verified: true),
+        panel("Imagine Screens", "Studio HD4k 2.5 (600×675)", px: (240, 270), mm: (600, 675), depth: 36, kg: 9.3, w: (150, 75), verified: true),
+        panel("Imagine Screens", "Studio HD4k 1.875 (600×675)", px: (320, 360), mm: (600, 675), depth: 36, kg: 9.3, w: (150, 75), verified: true),
+        panel("Imagine Screens", "Variant HD4k 3.75 (600×675)", px: (160, 180), mm: (600, 675), depth: 60, kg: 10, w: (150, 75), verified: true),
+        panel("Imagine Screens", "Variant HD4k 2.5 (600×675)", px: (240, 270), mm: (600, 675), depth: 60, kg: 10, w: (150, 75), verified: true),
         // Generic
         panel("Generic", "2.6 mm (500×500)", px: (192, 192), mm: (500, 500), depth: 80, kg: 8, w: (180, 60), verified: false),
         panel("Generic", "3.9 mm (500×500)", px: (128, 128), mm: (500, 500), depth: 80, kg: 8, w: (160, 55), verified: false),
@@ -165,6 +196,7 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
     case bromptonSX40, bromptonS8, bromptonS4
     case novaVX4S, novaVX6S, novaVX400Pro, novaVX600Pro, novaVX1000Pro, novaVX2000Pro, novaVX16s
     case novaUHD, novaUHDJr, novaMX20, novaMX30, novaMX40Pro
+    case clX2, clX4e, clX8m, clX16, clZ6ProG2
     case custom
 
     public var id: String { rawValue }
@@ -189,6 +221,14 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
         case .novaMX20: return .init(vendor: "Novastar", name: "COEX MX20", maxInputW: 4096, maxInputH: 2160, maxPixels: 3_900_000, directPorts: 6, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaMX30: return .init(vendor: "Novastar", name: "COEX MX30", maxInputW: 4096, maxInputH: 2160, maxPixels: 6_500_000, directPorts: 10, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaMX40Pro: return .init(vendor: "Novastar", name: "COEX MX40 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 9_000_000, directPorts: 20, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        // Colorlight: 655,360 px per 1G port at 60 Hz 8-bit. Totals from Colorlight's site where published
+        // (Z6 PRO-G2 8.8 M), otherwise from distributor spec tables.
+        case .clX2: return .init(vendor: "Colorlight", name: "X2", maxInputW: 2560, maxInputH: 2560, maxPixels: 1_300_000, directPorts: 2, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true)
+        case .clX4e: return .init(vendor: "Colorlight", name: "X4e", maxInputW: 4096, maxInputH: 2560, maxPixels: 2_300_000, directPorts: 4, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true)
+        case .clX8m: return .init(vendor: "Colorlight", name: "X8m", maxInputW: 16384, maxInputH: 8192, maxPixels: 5_240_000, directPorts: 8, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true)
+        case .clX16: return .init(vendor: "Colorlight", name: "X16", maxInputW: 8192, maxInputH: 8192, maxPixels: 8_880_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true)
+        case .clZ6ProG2: return .init(vendor: "Colorlight", name: "Z6 PRO-G2", maxInputW: 8192, maxInputH: 8192, maxPixels: 8_800_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true,
+                                      opticalPorts: 2, portsPerOptical: 8, opticalBackups: 2, converterName: "fiber converter")
         case .custom: return .init(vendor: "Custom", name: "Custom processor", maxInputW: 3840, maxInputH: 2160, maxPixels: 8_294_400, directPorts: 8, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: false)
         }
     }

@@ -16,9 +16,25 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
-<p align="center"><b>Version 1.1</b>: processor profiles, NovaPro UHD over fiber, backfeed labels, fers and Socapex. <a href="#whats-new-in-11">See what's new</a>.</p>
+<p align="center"><b>Version 1.2</b>: your own panel library, any kind of input, Artfox, Imagine Screens and Colorlight. <a href="#whats-new-in-12">See what's new</a>.</p>
 
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
+
+## What's new in 1.2
+
+### My Panels
+
+Type in any panel from its spec sheet with **New Custom Panel…**, then **Save to My Panels**. Saved panels live on your Mac and sit at the top of the panel menu in every project. Share them with your crew through **Export ▸ Export My Panels…** and **Import into My Panels…**.
+
+### Inputs, not just media servers
+
+**Media Servers** are now **Inputs**. Pick a type for each one: media server, computer, switcher or router, SDI source, or other. A laptop or an SDI feed starts as a single output with no mosaic to set up, and the drawings, checks and comp slices label SDI feeds as SDI 1, SDI 2. Older projects open with their media servers as before.
+
+### More panels and processors
+
+- **Artfox** Flex Pro (P1.9 to P3.9, 500×500 and 500×1000 "L") and Smart Pro. Artfox doesn't publish power figures, so these show **check specs** until you enter the numbers from your own units.
+- **Imagine Screens** Variant (2.5, 2.9, 3.9), Studio HD4k and Variant HD4k.
+- **Colorlight** X2, X4e, X8m, X16 and Z6 PRO-G2 with fiber main and backup.
 
 ## What's new in 1.1
 
@@ -60,16 +76,16 @@ Every Absen Polaris V10 pitch (1.9 to 4.8, standard, XL, Lite and outdoor Pro), 
 
 ## What it does
 
-LED Wall Tool turns a set of walls, processors and a media server into the paperwork a crew needs on show day: data maps, power maps, build sheets, pixel maps and a content comp. It also checks that nothing is over capacity before you get there.
+LED Wall Tool turns a set of walls, processors and inputs into the paperwork a crew needs on show day: data maps, power maps, build sheets, pixel maps and a content comp. It also checks that nothing is over capacity before you get there.
 
 - **Many walls, many processors.** Lay out IMAG, center walls, headers and wings. Use as many processors as you need, named the way crews say them: processor **1**, distros **1A** and **1B**, port **1A-3**.
-- **Brompton and Novastar built in.** Tessera SX40 with XD, S8 and S4; Novastar VX4S, VX6s, VX Pro series, VX16s, NovaPro UHD and UHD Jr, and COEX MX20/30/40 Pro. Panel library covers Unilumin UPAD, Absen Polaris (every pitch) and A3 Pro, ROE, THOR and Revelux.
+- **Brompton, Novastar and Colorlight built in.** Tessera SX40 with XD, S8 and S4; Novastar VX4S, VX6s, VX Pro series, VX16s, NovaPro UHD and UHD Jr, and COEX MX20/30/40 Pro; Colorlight X2, X4e, X8m, X16 and Z6 PRO-G2. Panel library covers Unilumin UPAD, Absen Polaris (every pitch) and A3 Pro, Artfox Flex Pro and Smart Pro, Imagine Screens, ROE, THOR and Revelux, plus your own saved panels.
 - **Your own processors.** Build processor profiles with your own port count, pixel capacity and per-mode port capacity, and share them as JSON like panel types.
 - **Fiber and Cat5e.** Run fiber from optical outputs to converters such as the CVT10, with main and backup fiber counted separately from Cat5e home runs and backfeeds.
 - **Auto wiring, or wire it yourself.** Data and power runs are recommended automatically (N, S/zig-zag, Z, straight, U, C, center-out). Switch any wall to custom and drag runs by hand.
 - **Split a wall any way.** Paint panels onto other processors: down the middle, the bottom two rows, a single column. Each piece gets its own runs, ports and canvas position.
 - **Curves, corners and headers.** Concave and convex curves, per-hinge curve blocks, corner wings and tilted headers that follow the wall below.
-- **Catch problems early.** Port pixel load, distro count, processor pixel capacity, input resolution, canvas fit, media server outputs and circuit load are all checked, with the fix spelled out.
+- **Catch problems early.** Port pixel load, distro count, processor pixel capacity, input resolution, canvas fit, input outputs and circuit load are all checked, with the fix spelled out.
 - **Power and weight.** Circuits sized to your breaker and derate, 2-fers to 4-fers, Socapex breakouts, amps at 120, 208, 230 and 240 V, three-phase balancing, feeder size and weight per wall and per column.
 - **As-built drawing set.** Vector PDF with a title block, revisions and sheet numbers. Audience or rear (build side) views, backfeed labels, curve-block schedules, cable schedule, BOM and pixel maps, plus a CSV cable pull list.
 - **Content comp and mask.** Lay out the whole Resolume-style comp, then export a transparent mask, a labelled template and the output slice list.
@@ -151,6 +167,12 @@ cd Packages/WallKit && swift test
 
 ## To be added based off of feedback
 
+Done in 1.2:
+
+- ~~Let me add my own panels.~~ New Custom Panel, and a My Panels library shared across projects.
+- ~~Media servers should be inputs: SDI, or a computer with one output.~~
+- ~~Artfox, Imagine Screens panels and Colorlight processing.~~
+
 Done in 1.1:
 
 - ~~Being able to add 2-fers (and 3/4fers) to power runs and soca breakouts.~~ Fers on a whole wall or a single circuit, and Socapex multicables with 6-way breakouts.
@@ -167,4 +189,4 @@ LED Wall Tool is open source under the [MIT License](LICENSE). You're free to us
 
 The archived web prototype in `archive/web-prototype` includes three.js, which has its own MIT license in `archive/web-prototype/app/vendor/three/LICENSE`.
 
-Product names such as Brompton, Tessera, Novastar, Unilumin, Absen, ROE, Revelux and Resolume are trademarks of their owners and are used only to describe compatible equipment.
+Product names such as Brompton, Tessera, Novastar, Colorlight, Unilumin, Absen, Artfox, Imagine Screens, ROE, Revelux and Resolume are trademarks of their owners and are used only to describe compatible equipment.
