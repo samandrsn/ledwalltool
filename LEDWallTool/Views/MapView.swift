@@ -166,6 +166,7 @@ struct MapView: View {
             CommitField(label: "Max", value: Binding(get: { Double(pat.wrappedValue.maxPerRun) }, set: { pat.wrappedValue.maxPerRun = max(0, Int($0.rounded())) }), integer: true).frame(width: 44).multilineTextAlignment(.trailing)
         }
         .fixedSize()
+        if kind == .power { circuitFerPicker(wall, wr) }
         Text(kind == .data && wall.isSplit ? "\(wall.feeds.count) processor sections · \(wr.dataRuns.count) ports, patterned per section"
              : pat.wrappedValue.preset == .recommend ? Routing.recommend(wall, cap: cap, pattern: pat.wrappedValue).summary : "Up to \(cap) panels per \(kind == .data ? "port" : "circuit")")
             .foregroundStyle(.secondary).font(.callout)
@@ -177,6 +178,7 @@ struct MapView: View {
         let hasRun = runs.indices.contains(selectedRun)
         Button { store.updateWall(wall.id) { $0[kind].runs.append(Run()) }; selectedRun = runs.count } label: { Label("New Run", systemImage: "plus") }
         Button("Reverse") { editRun(wall.id, kind) { $0.cells.reverse() } }.disabled(!hasRun)
+        if kind == .power { circuitFerPicker(wall, wr) }
         Button("Clear") { editRun(wall.id, kind) { $0.cells = [] } }.disabled(!hasRun)
         Button("Delete Run") { deleteSelectedRun(wall.id, kind) }.disabled(!hasRun)
         let runProc = runs[safe: selectedRun]?.cells.first.flatMap { wall.feeds[safe: wall.feedIndex($0)]?.processorID } ?? wall.processorID
@@ -200,10 +202,40 @@ struct MapView: View {
     private func deleteSelectedRun(_ wallID: UUID, _ kind: WiringKind) {
         var remaining = 0
         store.updateWall(wallID) { w in
-            if w[kind].runs.indices.contains(selectedRun) { w[kind].runs.remove(at: selectedRun) }
+            if w[kind].runs.indices.contains(selectedRun) {
+                w[kind].runs.remove(at: selectedRun)
+                // Keep per-circuit fers on the same circuits after the gap closes.
+                if kind == .power, let o = w.power.ferOverrides {
+                    var shifted: [Int: Int] = [:]
+                    for (i, f) in o where i != selectedRun { shifted[i > selectedRun ? i - 1 : i] = f }
+                    w.power.ferOverrides = shifted.isEmpty ? nil : shifted
+                }
+            }
             remaining = w[kind].runs.count
         }
         selectedRun = min(selectedRun, max(0, remaining - 1))
+    }
+
+    /// Fer for the selected circuit only (the toolbar's Fer menu sets every circuit).
+    @ViewBuilder
+    private func circuitFerPicker(_ wall: Wall, _ wr: WallReport) -> some View {
+        if let run = wr.powerRuns[safe: selectedRun] {
+            Picker("\(run.label)", selection: Binding(get: { run.legs.count }, set: { setFer($0, circuit: selectedRun, wall: wall, wr: wr) })) {
+                ForEach(1...4, id: \.self) { Text($0 == 1 ? "Single chain" : "\($0)-fer").tag($0) }
+            }
+            .fixedSize()
+            .help("Fer on this circuit only. Its panels are split into that many chains from the fer.")
+        }
+    }
+
+    /// Sets a fer on one circuit; choosing what the wall would do anyway clears the override.
+    private func setFer(_ f: Int, circuit i: Int, wall: Wall, wr: WallReport) {
+        let wallDefault = wall.power.custom ? 1 : (wall.power.pattern.fer ?? 1)
+        store.updateWall(wall.id) { w in
+            var o = w.power.ferOverrides ?? [:]
+            o[i] = f == wallDefault ? nil : f
+            w.power.ferOverrides = o.isEmpty ? nil : o
+        }
     }
 
     private func runsBar(_ wall: Wall, _ wr: WallReport, _ kind: WiringKind) -> some View {
@@ -227,6 +259,11 @@ struct MapView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
+                        if kind == .power, let run = wr.powerRuns[safe: i] {
+                            Picker("Fer on \(run.label)", selection: Binding(get: { run.legs.count }, set: { setFer($0, circuit: i, wall: wall, wr: wr) })) {
+                                ForEach(1...4, id: \.self) { Text($0 == 1 ? "Single chain" : "\($0)-fer").tag($0) }
+                            }
+                        }
                         if kind == .data, let run = wr.dataRuns[safe: i] {
                             Menu("Move Run to Processor") {
                                 ForEach(store.project.processors) { pr in

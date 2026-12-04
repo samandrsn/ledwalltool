@@ -66,6 +66,8 @@ Circuits are sized from the project's power settings: voltage × breaker × load
 
 In the Power layer's **Fer** menu, choose 2-fer, 3-fer or 4-fer to split each circuit into that many chains. Each chain is limited by the panel's **Max panels per power link** (and shares the circuit's amps), so circuits carry more panels with shorter chains.
 
+To put a fer on **one circuit only**, select it (click its chip in the bottom bar or a panel on it) and pick a fer in the toolbar menu named after that circuit, or right-click the chip and choose **Fer on IL-C3**. That circuit keeps its panels, split into that many chains from the fer; the rest are unchanged. Pick **Single chain** to remove it. This works for auto and custom wiring.
+
 Legs are labelled **IL-C3a**, **IL-C3b** and so on, drawn separately on the power map, listed as separate lines in the cable schedule, and the BOM counts the fers.
 
 ### Socapex

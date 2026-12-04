@@ -230,11 +230,17 @@ public enum Analysis {
             if dataCap < 1 { add(.error, "\(wall.name): one \(spec.name) exceeds a port's capacity at \(fmt(s.frameRate)) Hz / \(s.bitDepth)-bit", wall: wall.id, kind: .data) }
             let dResolved = Routing.resolveData(wall, caps: dataCaps.map { max(1, $0) })
             let dRuns = dResolved.map(\.run)
-            let circuits: [[[Cell]]] = {
+            var circuits: [[[Cell]]] = {
                 let chains = Routing.resolve(wall, .power, cap: legCap).map(\.cells)
                 guard fer > 1 else { return chains.map { [$0] } }
                 return stride(from: 0, to: chains.count, by: fer).map { Array(chains[$0..<min($0 + fer, chains.count)]) }
             }()
+            // A fer on one circuit: split its panels, in chain order, into that many nearly equal chains.
+            for (i, f) in wall.power.ferOverrides ?? [:] where circuits.indices.contains(i) && (1...4).contains(f) && f != circuits[i].count {
+                let cells = circuits[i].flatMap { $0 }
+                let n = min(f, max(1, cells.count))
+                circuits[i] = (0..<n).map { k in Array(cells[(k * cells.count / n)..<((k + 1) * cells.count / n)]) }
+            }
             let pRuns = circuits.map { Run(cells: $0.flatMap { $0 }) }
             if fer > 1, spec.maxPerPowerLink > 0, let long = circuits.joined().first(where: { $0.count > spec.maxPerPowerLink }) {
                 add(.error, "\(wall.name): a power leg has \(long.count) panels (link max \(spec.maxPerPowerLink))", wall: wall.id, kind: .power)

@@ -82,6 +82,9 @@ public struct Wiring: Codable, Hashable, Sendable {
     public var custom = false
     public var pattern = RunPattern()
     public var runs: [Run] = []
+    /// Power only: a fer on individual circuits, by circuit index (0 = C1). The circuit's panels are split
+    /// into that many chains; 1 joins them back into one chain.
+    public var ferOverrides: [Int: Int]?
     public init() {}
 }
 

@@ -244,4 +244,21 @@ final class WallKitTests: XCTestCase {
         XCTAssertNotNil(bom.first { $0.item == "2-fer" })
         XCTAssertEqual(bom.first { $0.item.hasPrefix("Socapex multicable") }?.qty, Int(ceil(Double(wr.powerRuns.count) / 6)))
     }
+
+    func testFerOnOneCircuit() {
+        var p = LEDProject.starter()
+        let before = Analysis.analyze(p).walls[p.walls[0].id]!.powerRuns
+        p.walls[0].power.ferOverrides = [2: 3]                         // 3-fer on MW-C3 only
+        let after = Analysis.analyze(p).walls[p.walls[0].id]!.powerRuns
+        XCTAssertEqual(after.count, before.count)
+        XCTAssertEqual(after[2].legs.count, 3)
+        XCTAssertEqual(Set(after[2].cells), Set(before[2].cells))       // same panels, now three chains
+        XCTAssertEqual(after[2].legLabel(2), "MW-C3c")
+        XCTAssertTrue(after.enumerated().allSatisfy { $0.offset == 2 || $0.element.legs.count == 1 })
+        // Works on hand-wired power too.
+        p.walls[0].power.custom = true
+        p.walls[0].power.runs = before.map { Run(cells: $0.cells) }
+        p.walls[0].power.ferOverrides = [0: 2]
+        XCTAssertEqual(Analysis.analyze(p).walls[p.walls[0].id]!.powerRuns[0].legs.count, 2)
+    }
 }
