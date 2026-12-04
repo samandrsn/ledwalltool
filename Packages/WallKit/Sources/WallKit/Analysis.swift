@@ -24,14 +24,28 @@ public struct DataRun: Hashable, Sendable {
     public var portIndex = 0
     public var label = ""
     public var loadPercent = 0.0
+    /// Port the end of this run loops back to when the processor runs redundant (backfeed), e.g. "1B-3".
+    public var backfeedLabel: String?
+    /// With fiber: the converter and its Ethernet port feeding this run, e.g. "CVT10 1-1 · port 3".
+    public var converter: String?
+    /// With fiber: the optical output (0-based) carrying this run's port.
+    public var optical: Int?
 }
 
 public struct PowerRun: Hashable, Sendable {
+    /// Every panel on the circuit, leg by leg.
     public var cells: [Cell]
+    /// The chains fed from this circuit: one, or two to four through a fer.
+    public var legs: [[Cell]] = []
     public var watts: Double
     public var amps: Double
     public var label = ""
     public var phase: String?
+    /// Socapex position, e.g. "IR-S1 · 4" (multicable 1, circuit 4), when the set uses Socapex.
+    public var soca: String?
+
+    /// "IR-C3a", "IR-C3b"… for legs of a fer; the circuit label when there's one leg.
+    public func legLabel(_ i: Int) -> String { legs.count > 1 ? label + String(UnicodeScalar(UInt8(97 + i))) : label }
 }
 
 public struct WallReport: Sendable {
@@ -49,6 +63,9 @@ public struct WallReport: Sendable {
     public var dataCaps: [Int]
     public var feeds: [Feed]
     public var powerCap: Int
+    /// Chains per circuit (fer) and the most panels on one chain.
+    public var fer = 1
+    public var legCap = 0
     public var dataRuns: [DataRun]
     public var powerRuns: [PowerRun]
 }
@@ -79,6 +96,10 @@ public struct ProcessorReport: Sendable {
     public var hardMax: Int
     public var distrosNeeded: Int
     public var distrosUsed: Int
+    /// Optical outputs in use when fiber is on (0-based main outputs).
+    public var opticalUsed: [Int] = []
+    /// What set the per-port capacity, e.g. "Mode override: 120 Hz · 10-bit".
+    public var capacityNote = ""
     public var pixelsUsed: Int
     public var wallIDs: [UUID]
     public var slots: [CanvasSlot]
@@ -142,20 +163,31 @@ public enum Analysis {
         }
     }
 
-    public static func portCapacity(_ project: LEDProject, _ proc: Processor?) -> Int {
+    public static func portCapacity(_ project: LEDProject, _ proc: Processor?) -> Int { portCapacityRule(project, proc).pixels }
+
+    /// Pixels per port and what set it. A matching per-mode override is used as-is;
+    /// otherwise the base figure is scaled for frame rate (and halved above 8-bit where the model does).
+    public static func portCapacityRule(_ project: LEDProject, _ proc: Processor?) -> (pixels: Int, note: String) {
         let s = project.settings
-        guard let proc else { return Int(650_000 * 60 / s.frameRate) }
+        guard let proc else { return (Int(650_000 * 60 / s.frameRate), "Default 650,000 px/port at 60 Hz") }
+        if proc.portPixelsOverride == 0,
+           let m = proc.spec.modeOverrides.first(where: { $0.matches(frameRate: s.frameRate, bitDepth: s.bitDepth, card: proc.receivingCard ?? "") }) {
+            return (m.portPixels, "Mode override: \(m.label)")
+        }
         var px = Double(proc.portPixelsOverride > 0 ? proc.portPixelsOverride : proc.spec.portPixels)
         px *= 60 / max(1, s.frameRate)
         if proc.spec.halfAbove8Bit && s.bitDepth > 8 { px *= 0.5 }
-        return Int(px)
+        let base = proc.portPixelsOverride > 0 ? "Processor override" : "\(proc.spec.name) default"
+        return (Int(px), "\(base), scaled to \(fmt(s.frameRate)) Hz / \(s.bitDepth)-bit")
     }
 
-    public static func circuitCapacity(_ project: LEDProject, _ spec: PanelSpec, voltage: CircuitVoltage? = nil) -> Int {
+    /// Panels one circuit can carry. `chain: false` ignores the panel's power-link limit (for fered circuits,
+    /// where the limit applies to each leg instead).
+    public static func circuitCapacity(_ project: LEDProject, _ spec: PanelSpec, voltage: CircuitVoltage? = nil, chain: Bool = true) -> Int {
         let s = project.settings
         let watts = (voltage ?? s.voltage).volts * s.breakerAmps * s.derate
         var n = Int(watts / max(1, spec.wMax))
-        if spec.maxPerPowerLink > 0 { n = min(n, spec.maxPerPowerLink) }
+        if chain && spec.maxPerPowerLink > 0 { n = min(n, spec.maxPerPowerLink) }
         return max(1, n)
     }
 
@@ -190,11 +222,23 @@ public enum Analysis {
                 return cap
             }
             let dataCap = dataCaps.min() ?? 0
-            let powerCap = circuitCapacity(project, spec)
+            // Power: a fered circuit carries up to `fer` chains; the link limit applies per chain.
+            let fer = wall.power.custom ? 1 : max(1, min(4, wall.power.pattern.fer ?? 1))
+            let ampsCap = circuitCapacity(project, spec, chain: false)
+            let powerCap = fer > 1 ? ampsCap : circuitCapacity(project, spec)
+            let legCap = fer > 1 ? max(1, min(spec.maxPerPowerLink > 0 ? spec.maxPerPowerLink : Int.max, ampsCap / fer)) : powerCap
             if dataCap < 1 { add(.error, "\(wall.name): one \(spec.name) exceeds a port's capacity at \(fmt(s.frameRate)) Hz / \(s.bitDepth)-bit", wall: wall.id, kind: .data) }
             let dResolved = Routing.resolveData(wall, caps: dataCaps.map { max(1, $0) })
             let dRuns = dResolved.map(\.run)
-            let pRuns = Routing.resolve(wall, .power, cap: powerCap)
+            let circuits: [[[Cell]]] = {
+                let chains = Routing.resolve(wall, .power, cap: legCap).map(\.cells)
+                guard fer > 1 else { return chains.map { [$0] } }
+                return stride(from: 0, to: chains.count, by: fer).map { Array(chains[$0..<min($0 + fer, chains.count)]) }
+            }()
+            let pRuns = circuits.map { Run(cells: $0.flatMap { $0 }) }
+            if fer > 1, spec.maxPerPowerLink > 0, let long = circuits.joined().first(where: { $0.count > spec.maxPerPowerLink }) {
+                add(.error, "\(wall.name): a power leg has \(long.count) panels (link max \(spec.maxPerPowerLink))", wall: wall.id, kind: .power)
+            }
 
             var feedOf: [Cell: Int] = [:]
             for f in feeds { for c in f.cells { feedOf[c] = f.index } }
@@ -226,10 +270,13 @@ public enum Analysis {
                 resW: wall.cols * spec.pxW, resH: wall.rows * spec.pxH,
                 widthM: Double(wall.cols) * spec.mmW / 1000, heightM: Double(wall.rows) * spec.mmH / 1000,
                 kg: Double(count) * (spec.kg + wall.extraKgPerPanel), wMax: Double(count) * spec.wMax, wAvg: Double(count) * spec.wAvg,
-                dataCap: dataCap, dataCaps: dataCaps, feeds: feeds, powerCap: powerCap,
+                dataCap: dataCap, dataCaps: dataCaps, feeds: feeds, powerCap: powerCap, fer: fer, legCap: legCap,
                 dataRuns: dResolved.map { DataRun(cells: $0.run.cells, explicitPort: $0.run.port, pixels: $0.run.cells.count * panelPx,
                                                   feed: $0.feed, processorID: feeds[safe: $0.feed]?.processorID) },
-                powerRuns: pRuns.map { PowerRun(cells: $0.cells, watts: Double($0.cells.count) * spec.wMax, amps: Double($0.cells.count) * spec.wMax / s.voltage.volts) })
+                powerRuns: circuits.map { legs in
+                    let n = legs.reduce(0) { $0 + $1.count }
+                    return PowerRun(cells: legs.flatMap { $0 }, legs: legs, watts: Double(n) * spec.wMax, amps: Double(n) * spec.wMax / s.voltage.volts)
+                })
             for f in feeds where f.processorID == nil && !f.isEmpty {
                 add(.warning, f.tag.isEmpty ? "\(wall.name): not assigned to a processor" : "\(wall.name) section \(f.tag): not assigned to a processor", wall: wall.id)
             }
@@ -271,14 +318,34 @@ public enum Analysis {
             let needed = (ports.keys.max() ?? -1) + 1
             let distNeeded = spec.usesDistros ? Int(ceil(Double(needed) / Double(spec.portsPerDistributor))) : 0
             let distUsed = spec.usesDistros ? (proc.autoDistros ? distNeeded : proc.distros) : 0
-            var avail = spec.usesDistros ? spec.portsPerDistributor * min(distUsed, spec.trunks) : spec.directPorts
+            let fullAvail = spec.usesDistros ? spec.portsPerDistributor * min(distUsed, spec.trunks) : spec.directPorts
+            var avail = fullAvail
             var hardMax = spec.maxPorts
             if proc.backup { avail /= 2; hardMax /= 2 }
+            // Backfeed and fiber labels for each run on this processor.
+            var opticalUsed = Set<Int>()
+            for w in walls {
+                guard var wr = rep.walls[w.id] else { continue }
+                for i in wr.dataRuns.indices where wr.dataRuns[i].processorID == proc.id {
+                    let idx = wr.dataRuns[i].portIndex
+                    if proc.backup { wr.dataRuns[i].backfeedLabel = proc.portLabel(idx + fullAvail / 2) }
+                    if let o = proc.optical(forPort: idx) {
+                        opticalUsed.insert(o)
+                        wr.dataRuns[i].optical = o
+                        wr.dataRuns[i].converter = "\(proc.converterLabel(o)) · port \(idx % spec.portsPerOptical + 1)"
+                    }
+                }
+                rep.walls[w.id] = wr
+            }
+            if proc.fiberActive && needed > spec.opticalPorts * spec.portsPerOptical {
+                add(.error, "\(proc.name): \(needed) ports in use but the optical outputs carry only \(spec.opticalPorts * spec.portsPerOptical)", proc: proc.id)
+            }
             let pixelsUsed = slots.reduce(0) { $0 + $1.pixels }
             let usedW = slots.map { $0.x + $0.w }.max() ?? 0
             let usedH = slots.map { $0.y + $0.h }.max() ?? 0
             rep.processors[proc.id] = ProcessorReport(processor: proc, spec: spec, portCapacity: cap, ports: ports, portsNeeded: needed,
                                                       portsAvailable: avail, hardMax: hardMax, distrosNeeded: distNeeded, distrosUsed: distUsed,
+                                                      opticalUsed: opticalUsed.sorted(), capacityNote: portCapacityRule(project, proc).note,
                                                       pixelsUsed: pixelsUsed, wallIDs: walls.map(\.id), slots: slots, canvasUsedW: usedW, canvasUsedH: usedH)
             let n = proc.name
             for (idx, p) in ports.sorted(by: { $0.key < $1.key }) {
@@ -328,6 +395,7 @@ public enum Analysis {
             guard var wr = rep.walls[w.id] else { continue }
             for i in wr.powerRuns.indices {
                 wr.powerRuns[i].label = "\(w.labelCode)-C\(i + 1)"
+                if s.socapex == true { wr.powerRuns[i].soca = "\(w.labelCode)-S\(i / 6 + 1) · \(i % 6 + 1)" }
                 if s.threePhase {
                     let leg = legs[ci % 3]
                     wr.powerRuns[i].phase = leg

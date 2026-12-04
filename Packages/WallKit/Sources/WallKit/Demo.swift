@@ -12,7 +12,7 @@ extension LEDProject {
         p.titleBlock.company = "Your Company"
         p.titleBlock.showDates = "Load-in Day 1"
         p.settings.voltage = .v208
-        p.panelTypes = [PanelType(PanelLibrary.all[0]), PanelType(PanelLibrary.all[2])]
+        p.panelTypes = [PanelType(PanelLibrary.named("Unilumin UPAD IV 2.6")), PanelType(PanelLibrary.named("Absen Polaris PL3.9 XL"))]
         let upad = p.panelTypes[0].id
 
         let server = MediaServer(name: "Media Server")

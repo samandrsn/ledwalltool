@@ -15,8 +15,8 @@ The set is saved with the project, so ⇧⌘E exports again with the same settin
 | LED-1xx | Data map for each wall |
 | LED-2xx | Power map for each wall |
 | LED-3xx | Structure and build: panel IDs, weight per column, curve-block schedule |
-| LED-4xx | Cable schedule: every data and power run, start and end panel, jumpers, load and phase |
-| LED-501 | Bill of materials, with spares |
+| LED-4xx | Cable schedule: fiber and trunks, Cat5e home runs and backfeeds, Socapex and power legs, with from, to, jumpers, load and phase |
+| LED-501 | Bill of materials, with spares: converters, fiber main/backup, Cat5e main/backfeed, Socapex, fers |
 | LED-6xx | Pixel map for each processor |
 
 Turn any group on or off under **Sheets**, and choose which walls to include under **Walls**.

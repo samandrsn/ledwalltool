@@ -65,6 +65,8 @@ public struct RunPattern: Codable, Hashable, Sendable {
     public var start: StartCorner = .auto
     public var chunk: Chunking = .lines
     public var maxPerRun: Int = 0
+    /// Power only: chains per circuit, fed through a 2-fer, 3-fer or 4-fer. nil or 1 = one chain per circuit.
+    public var fer: Int?
     public init() {}
 }
 
@@ -344,6 +346,16 @@ public struct Processor: Codable, Identifiable, Hashable, Sendable {
     public var portPixelsOverride = 0
     public var sourceID: UUID?
     public var sourceOutput = 0
+    /// A project processor profile this processor follows; its spec is copied into `profile`.
+    public var profileID: UUID?
+    /// Spec used instead of the built-in model (a profile, or an edited custom processor).
+    public var profile: ProcessorSpec? { didSet { clampToModel() } }
+    /// Receiving card in the panels, for matching per-mode port capacities.
+    public var receivingCard: String?
+    /// Run fiber from the optical outputs to converters (e.g. CVT10), then Cat5e to the wall.
+    public var useFiber: Bool?
+    /// Also run the backup optical outputs (e.g. OPT 3–4) to the converters.
+    public var fiberBackup: Bool?
 
     public init(index: Int, model: ProcessorModel = .bromptonSX40) {
         let s = model.spec
@@ -355,12 +367,28 @@ public struct Processor: Codable, Identifiable, Hashable, Sendable {
     }
 
     mutating func clampToModel() {
-        let s = model.spec
+        let s = spec
         inputW = min(inputW, s.maxInputW); inputH = min(inputH, s.maxInputH)
         distros = s.usesDistros ? min(max(distros, 2), s.trunks) : 0
     }
 
-    public var spec: ProcessorSpec { model.spec }
+    public var spec: ProcessorSpec { profile ?? model.spec }
+
+    /// Whether data leaves on fiber to converters (only when the spec has optical outputs).
+    public var fiberActive: Bool { spec.hasOptical && (useFiber ?? false) }
+
+    /// Optical output (0-based) carrying Ethernet port `i`, when fiber is in use.
+    public func optical(forPort i: Int) -> Int? {
+        let s = spec
+        guard fiberActive, i < s.opticalPorts * s.portsPerOptical else { return nil }
+        return i / s.portsPerOptical
+    }
+
+    /// "1-OPT1" for optical output 0.
+    public func opticalLabel(_ o: Int) -> String { "\(number)-OPT\(o + 1)" }
+
+    /// "CVT10 1-2": converter fed by optical output `o` of this processor.
+    public func converterLabel(_ o: Int) -> String { "\(spec.converterName.isEmpty ? "Converter" : spec.converterName) \(number)-\(o + 1)" }
 
     /// Distro name, e.g. 1A, 1B.
     public func distroName(_ d: Int) -> String { number + String(UnicodeScalar(UInt8(65 + d))) }
@@ -410,6 +438,8 @@ public struct ProjectSettings: Codable, Hashable, Sendable {
     public var threePhase = true
     public var powerBasis = PowerBasis.max
     public var units = UnitSystem.imperial
+    /// Circuits arrive on Socapex multicables with 6-circuit breakouts.
+    public var socapex: Bool?
     public init() {}
 }
 
@@ -434,6 +464,8 @@ public struct LEDProject: Codable, Hashable, Sendable {
     public var walls: [Wall] = []
     public var processors: [Processor] = []
     public var servers: [MediaServer] = []
+    /// Reusable processor definitions, like panel types.
+    public var processorProfiles: [ProcessorProfile] = []
     public var room: RoomModelRef?
     public var titleBlock = TitleBlock()
     public var drawing = DrawingOptions()
@@ -442,7 +474,7 @@ public struct LEDProject: Codable, Hashable, Sendable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case name, client, venue, designer, settings, panelTypes, walls, processors, servers, room, titleBlock, drawing, comp
+        case name, client, venue, designer, settings, panelTypes, walls, processors, servers, processorProfiles, room, titleBlock, drawing, comp
     }
 
     // Tolerant decoding so older project files keep opening as fields are added.
@@ -457,6 +489,7 @@ public struct LEDProject: Codable, Hashable, Sendable {
         walls = try c.decodeIfPresent([Wall].self, forKey: .walls) ?? []
         processors = try c.decodeIfPresent([Processor].self, forKey: .processors) ?? []
         servers = try c.decodeIfPresent([MediaServer].self, forKey: .servers) ?? []
+        processorProfiles = try c.decodeIfPresent([ProcessorProfile].self, forKey: .processorProfiles) ?? []
         room = try c.decodeIfPresent(RoomModelRef.self, forKey: .room)
         titleBlock = try c.decodeIfPresent(TitleBlock.self, forKey: .titleBlock) ?? TitleBlock()
         drawing = try c.decodeIfPresent(DrawingOptions.self, forKey: .drawing) ?? DrawingOptions()
@@ -466,7 +499,7 @@ public struct LEDProject: Codable, Hashable, Sendable {
     /// A starter set: one SX40 fed by output 1 of a 4-output media server, driving one wall.
     public static func starter() -> LEDProject {
         var p = LEDProject()
-        p.panelTypes = [PanelType(PanelLibrary.all[0]), PanelType(PanelLibrary.all[2])]
+        p.panelTypes = [PanelType(PanelLibrary.named("Unilumin UPAD IV 2.6")), PanelType(PanelLibrary.named("Absen Polaris PL3.9 XL"))]
         let server = MediaServer(name: "Media Server 1")
         var proc = Processor(index: 0)
         proc.sourceID = server.id

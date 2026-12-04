@@ -15,6 +15,7 @@ enum Selection: Hashable {
     case processor(UUID)
     case server(UUID)
     case panelType(UUID)
+    case processorProfile(UUID)
 }
 
 @MainActor
@@ -239,6 +240,51 @@ final class ProjectStore: ObservableObject {
         let t = PanelType(spec)
         project.panelTypes.append(t)
         return t.id
+    }
+
+    // MARK: Processor profiles
+
+    @discardableResult
+    func addProcessorProfile(_ spec: ProcessorSpec) -> UUID {
+        let p = ProcessorProfile(spec)
+        project.processorProfiles.append(p)
+        return p.id
+    }
+
+    /// Processors keep the spec they had; they just stop following the profile.
+    func deleteProcessorProfile(_ id: UUID) {
+        project.processorProfiles.removeAll { $0.id == id }
+        for i in project.processors.indices where project.processors[i].profileID == id { project.processors[i].profileID = nil }
+    }
+
+    /// Edits to a profile flow to every processor that follows it.
+    func updateProcessorProfile(_ profile: ProcessorProfile) {
+        var p = project
+        guard let i = p.processorProfiles.firstIndex(where: { $0.id == profile.id }) else { return }
+        p.processorProfiles[i] = profile
+        for j in p.processors.indices where p.processors[j].profileID == profile.id { p.processors[j].profile = profile.spec }
+        project = p
+    }
+
+    /// Point a processor at a profile (nil = back to its built-in model).
+    func setProfile(_ profileID: UUID?, for procID: UUID) {
+        let spec = project.processorProfiles.first { $0.id == profileID }?.spec
+        updateProcessor(procID) { pr in
+            pr.profileID = spec == nil ? nil : profileID
+            pr.profile = spec
+            if spec != nil { pr.model = .custom; pr.profile = spec }
+        }
+    }
+
+    /// Copies a processor's current spec into a new editable profile and switches the processor to it.
+    @discardableResult
+    func makeEditableProfile(for procID: UUID) -> UUID? {
+        guard let pr = project.processors.first(where: { $0.id == procID }) else { return nil }
+        var spec = pr.spec
+        if pr.profile == nil && pr.model != .custom { spec.name += " (custom)" }
+        let id = addProcessorProfile(spec)
+        setProfile(id, for: procID)
+        return id
     }
 
     func deletePanelType(_ id: UUID) {

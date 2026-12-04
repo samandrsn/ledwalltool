@@ -76,7 +76,7 @@ enum Drawings {
             let chunks = stride(from: 0, to: max(1, lines.count), by: perPage).map { Array(lines[$0..<min($0 + perPage, lines.count)]) }
             for (i, chunk) in chunks.enumerated() {
                 pages.append(Page(number: "LED-\(401 + i)", title: "Cable Schedule\(chunks.count > 1 ? " (\(i + 1) of \(chunks.count))" : "")", view: "SCHEDULE",
-                                  notes: "Jumpers = panel-to-panel links in each run. Start/End are column.row as numbered on the maps.") { s, a in cableSheet(s, a, chunk) })
+                                  notes: "Fiber and trunks first, then each wall: Cat5e home runs, backfeeds, Socapex and power legs. To and End are column.row as numbered on the maps. JMP = panel-to-panel jumpers.") { s, a in cableSheet(s, a, chunk) })
             }
         }
         if o.bom {
@@ -420,10 +420,14 @@ enum Drawings {
         let g = grid(wall, spec, in: gridArea, rear: rear)
         let fs = max(4.5, min(g.cw, g.ch) * 0.2)
 
-        let runs: [[Cell]] = kind == .data ? wr.dataRuns.map(\.cells) : wr.powerRuns.map(\.cells)
-        let labels: [String] = kind == .data ? wr.dataRuns.map(\.label) : wr.powerRuns.map(\.label)
+        // One stroke per data run, or per leg of a fered power circuit.
+        let strokes: [(cells: [Cell], run: Int, label: String, sub: String?, end: String?)] = kind == .data
+            ? wr.dataRuns.enumerated().map { i, r in (r.cells, i, r.label, nil, r.backfeedLabel.map { "BF \($0)" }) }
+            : wr.powerRuns.enumerated().flatMap { i, r in
+                r.legs.enumerated().map { li, leg in (leg, i, r.legLabel(li), [r.phase, li == 0 ? r.soca : nil].compactMap { $0 }.joined(separator: " · "), nil) }
+            }
         var at: [Cell: (Int, Int)] = [:]
-        for (ri, run) in runs.enumerated() { for (pi, c) in run.enumerated() { at[c] = (ri, pi) } }
+        for st in strokes { for (pi, c) in st.cells.enumerated() { at[c] = (st.run, pi) } }
         for c in 0..<wall.cols {
             for r in 0..<wall.rows {
                 let cell = Cell(c, r), rr = g.rect(cell)
@@ -438,17 +442,24 @@ enum Drawings {
                 if o.panelIDs { s.text("\(c + 1).\(r + 1)", CGPoint(x: rr.minX + fs * 0.3, y: rr.maxY - fs * 0.25), fs * 0.75, color: .gray) }
             }
         }
-        for (ri, run) in runs.enumerated() where !run.isEmpty {
-            let pts = run.map(g.center), col = RunPalette.ns(ri, kind)
+        for st in strokes where !st.cells.isEmpty {
+            let ri = st.run
+            let pts = st.cells.map(g.center), col = RunPalette.ns(ri, kind)
             s.polyline(pts, color: .black, width: fs * 0.3)
             s.polyline(pts, color: col, width: fs * 0.16)
             if pts.count > 1 { s.arrow(from: pts[pts.count - 2], to: pts[pts.count - 1], size: fs * 0.8) }
-            let label = labels[safe: ri] ?? "\(ri + 1)"
+            let label = st.label
             let sz = s.measure(label, fs, bold: true)
             let box = CGRect(x: pts[0].x - sz.width / 2 - fs * 0.4, y: pts[0].y - sz.height / 2 - 1, width: sz.width + fs * 0.8, height: sz.height + 2)
             s.rect(box, fill: col, stroke: .black, width: 0.6, radius: fs * 0.3)
             s.text(label, pts[0], fs, bold: true, align: .center, vcenter: true)
-            if kind == .power, let ph = wr.powerRuns[safe: ri]?.phase { s.text(ph, CGPoint(x: pts[0].x, y: box.maxY + fs * 0.9), fs * 0.8, align: .center) }
+            if let sub = st.sub, !sub.isEmpty { s.text(sub, CGPoint(x: pts[0].x, y: box.maxY + fs * 0.9), fs * 0.8, align: .center) }
+            if let end = st.end, let last = pts.last {
+                let esz = s.measure(end, fs * 0.85, bold: true)
+                let eb = CGRect(x: last.x - esz.width / 2 - fs * 0.35, y: last.y + fs * 0.6, width: esz.width + fs * 0.7, height: esz.height + 1)
+                s.rect(eb, fill: .white, stroke: col, width: 0.9, dash: [2.5, 1.5], radius: fs * 0.3)
+                s.text(end, CGPoint(x: eb.midX, y: eb.midY), fs * 0.85, bold: true, align: .center, vcenter: true)
+            }
         }
         if kind == .data && wr.feeds.count > 1 {
             var feedOf: [Cell: Int] = [:]
@@ -482,13 +493,14 @@ enum Drawings {
         var ly = a.minY + 54 * k
         s.text(kind == .data ? "DATA RUNS" : "POWER CIRCUITS", CGPoint(x: lx, y: ly), 9 * k, bold: true)
         ly += 8 * k
+        let hasBF = wr.dataRuns.contains { $0.backfeedLabel != nil }
         let rows: [[String]] = kind == .data
-            ? wr.dataRuns.map { [$0.label, "\($0.cells.count)", "\(Int($0.loadPercent.rounded()))%"] }
-            : wr.powerRuns.map { [$0.label, "\($0.cells.count)", fmt1($0.amps), $0.phase ?? ""] }
+            ? wr.dataRuns.map { [$0.converter ?? $0.label, "\($0.cells.count)", "\(Int($0.loadPercent.rounded()))%"] + (hasBF ? [$0.backfeedLabel ?? ""] : []) }
+            : wr.powerRuns.map { [$0.label + ($0.legs.count > 1 ? " (\($0.legs.count)-fer)" : ""), "\($0.cells.count)", fmt1($0.amps), $0.phase ?? ""] }
         let maxRows = Int((a.maxY - stripH - ly - 140 * k) / (11 * k))
         let shown = Array(rows.prefix(max(0, maxRows)))
         let cols: [(String, CGFloat, NSTextAlignment)] = kind == .data
-            ? [("PORT", 1.6, .left), ("PNL", 0.8, .right), ("LOAD", 1, .right)]
+            ? [("PORT", wr.dataRuns.contains { $0.converter != nil } ? 2.6 : 1.6, .left), ("PNL", 0.8, .right), ("LOAD", 1, .right)] + (hasBF ? [("BACKFEED", 1.4, .center)] : [])
             : [("CIRCUIT", 1.8, .left), ("PNL", 0.7, .right), ("AMPS", 0.9, .right), ("LEG", 1, .center)]
         ly = s.table(CGPoint(x: lx, y: ly), width: legendW, columns: cols, rows: shown, rowHeight: 11 * k, fontSize: 7 * k) { i in RunPalette.ns(i, kind).withAlphaComponent(0.25) }
         if rows.count > shown.count { s.text("+\(rows.count - shown.count) more — see cable schedule", CGPoint(x: lx, y: ly + 10 * k), 7 * k) }
@@ -626,12 +638,13 @@ enum Drawings {
     // MARK: Schedules
 
     static func cableSheet(_ s: Sheet, _ a: CGRect, _ lines: [CableLine]) {
-        heading(s, a, "Cable Schedule", "Data and power runs, chain order as shown on the data and power maps")
+        heading(s, a, "Cable Schedule", "Every cable to pull: fiber, Cat5e main and backfeed, Socapex and power")
         func cell(_ c: Cell?) -> String { c.map { "\($0.c + 1).\($0.r + 1)" } ?? "—" }
         s.table(CGPoint(x: a.minX, y: a.minY + 44 * s.k), width: a.width,
-                columns: [("WALL", 2, .left), ("RUN", 1.4, .left), ("TYPE", 0.9, .left), ("PANELS", 0.8, .right), ("START", 0.8, .center),
-                          ("END", 0.8, .center), ("JUMPERS", 0.9, .right), ("LOAD", 0.9, .right), ("LEG", 0.8, .center)],
-                rows: lines.map { [$0.wall, $0.run, $0.kind == .data ? "Data" : "Power", "\($0.panels)", cell($0.start), cell($0.end), "\($0.jumpers)", $0.load, $0.phase] },
+                columns: [("WALL", 1.6, .left), ("RUN", 1.2, .left), ("MEDIUM", 1.2, .left), ("FROM", 1.9, .left), ("TO", 1.3, .left),
+                          ("PNL", 0.6, .right), ("END", 0.7, .center), ("JMP", 0.6, .right), ("LOAD", 0.8, .right), ("LEG", 0.8, .center), ("NOTE", 1.8, .left)],
+                rows: lines.map { [$0.wall, $0.run, $0.medium.rawValue, $0.from, $0.to, $0.panels > 0 ? "\($0.panels)" : "", cell($0.end),
+                                   $0.jumpers > 0 ? "\($0.jumpers)" : "", $0.load, $0.phase, $0.note] },
                 rowHeight: 13 * s.k, fontSize: 8 * s.k)
     }
 

@@ -9,8 +9,33 @@ Processors are numbered **1, 2, 3…**. Distribution units are lettered per proc
 | Vendor | Models |
 |---|---|
 | Brompton | Tessera SX40 with XD distros, S8, S4 |
-| Novastar | VX4S, VX6s, NovaPro UHD Jr, COEX MX20, MX30, MX40 Pro |
-| Other | Custom (set your own limits) |
+| Novastar | VX4S, VX6s, VX400 Pro, VX600 Pro, VX1000 Pro, VX2000 Pro, VX16s, NovaPro UHD, NovaPro UHD Jr, COEX MX20, MX30, MX40 Pro |
+| Your own | Any processor, as a processor profile |
+
+## Processor profiles
+
+A processor profile is your own processor definition, kept in the project like a panel type. Use one for a processor that isn't built in, or to correct a built-in model's figures.
+
+- In the sidebar, click **+** beside **Processor Profiles**: start a blank profile or copy a built-in model.
+- On a processor, pick **New Custom Profile…** in the Model menu, or click **Make Editable Profile** to copy its current model.
+- Set the Ethernet port count (or distro trunks and ports per distro), total pixel capacity, pixels per port, max input, and the optical outputs and converter.
+- Every processor using a profile updates when you edit it.
+- **Export ▸ Export Processor Profiles…** and **Import Processor Profiles…** share profiles as JSON between projects and people. Right-click a profile to export just that one.
+
+### Per-mode port capacity
+
+Port capacity changes with frame rate, bit depth and receiving card. Under **Per-Mode Port Capacity**, add a row for each mode you know: frame rate, bit depth and receiving card (any can be left as "any") with the exact pixels per port. When the project's settings and the processor's **Receiving card** match a row, that figure is used as-is. Otherwise the base pixels per port is scaled for frame rate.
+
+The NovaPro UHD and UHD Jr include Novastar's published 320,000 px per port at 10- and 12-bit.
+
+## Fiber and converters
+
+Processors with optical outputs (NovaPro UHD, UHD Jr, VX16s) can run fiber to converters such as the **CVT10**, then Cat5e from the converter to the wall. Turn on **Fiber to CVT10** in the processor's inspector.
+
+- OPT 1 carries Ethernet ports 1–8 and OPT 2 carries 9–16. Only the outputs actually in use are counted.
+- **Run backup fiber** adds OPT 3 and OPT 4 as backups for OPT 1 and OPT 2. They're listed and counted separately, and add no capacity.
+- Data runs are labelled with their converter and port (for example **CVT10 1-1 · port 3**).
+- The cable schedule, BOM and **Export ▸ Cable Pull List (CSV)** separate fiber (main and backup) from Cat5e (main and backfeed), and count converters.
 
 For each processor set the input resolution (with presets), the number of XD distros (or let the app size them), redundant ports (halves usable ports), a port capacity override, and which media server output feeds it.
 

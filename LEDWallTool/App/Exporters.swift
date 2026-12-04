@@ -79,6 +79,47 @@ enum Exporters {
         save(Data(csv.utf8), name: "\(p.name) resources.csv", type: .commaSeparatedText)
     }
 
+    static func exportProcessorProfiles(_ store: ProjectStore, only ids: Set<UUID>? = nil) {
+        let profiles = store.project.processorProfiles.filter { ids == nil || ids!.contains($0.id) }
+        let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard !profiles.isEmpty, let d = try? e.encode(profiles.map(\.spec)) else { return }
+        save(d, name: profiles.count == 1 ? "\(profiles[0].spec.title).json" : "Processor Profiles.json", type: .json)
+    }
+
+    /// Accepts a list of specs (what Export writes) or a single spec.
+    static func importProcessorProfiles(_ store: ProjectStore) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            do {
+                let data = try Data(contentsOf: url)
+                let specs = try (try? JSONDecoder().decode([ProcessorSpec].self, from: data)) ?? [JSONDecoder().decode(ProcessorSpec.self, from: data)]
+                for s in specs { store.addProcessorProfile(s) }
+            } catch { store.alert("Couldn't import \(url.lastPathComponent)", error.localizedDescription) }
+        }
+    }
+
+    /// Every cable to pull, with medium, from/to and counts, for the shop.
+    static func exportCablePullList(_ store: ProjectStore) {
+        let p = store.project
+        let lines = Schedules.cables(p, store.report, walls: p.walls)
+        var rows = [["Wall / Processor", "Run", "Type", "Medium", "From", "To", "Panels", "Last panel", "Jumpers", "Load", "Phase", "Note"]]
+        for l in lines {
+            rows.append([l.wall, l.run, l.kind == .data ? "Data" : "Power", l.medium.rawValue, l.from, l.to, l.panels > 0 ? "\(l.panels)" : "",
+                         l.end.map { "\($0.c + 1).\($0.r + 1)" } ?? "", l.jumpers > 0 ? "\(l.jumpers)" : "", l.load, l.phase, l.note])
+        }
+        rows.append([])
+        rows.append(["Totals by medium"])
+        for m in [CableMedium.trunk, .fiber, .fiberBackup, .cat, .backfeed, .socapex, .power] {
+            let n = lines.filter { $0.medium == m }.count
+            if n > 0 { rows.append([m.rawValue, "\(n)"]) }
+        }
+        let csv = rows.map { $0.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }.joined(separator: ",") }.joined(separator: "\n")
+        save(Data(csv.utf8), name: "\(p.name) cable pull list.csv", type: .commaSeparatedText)
+    }
+
     static func exportPanelLibrary(_ store: ProjectStore) {
         let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let d = try? e.encode(store.project.panelTypes.map(\.spec)) else { return }

@@ -9,7 +9,7 @@ final class WallKitTests: XCTestCase {
         let wr = rep.walls[p.walls[0].id]!
         XCTAssertEqual(wr.panelCount, 128)
         XCTAssertEqual(wr.dataCap, 14)               // 525,000 px / (192×192)
-        XCTAssertEqual(wr.powerCap, 20)              // 208 V × 20 A × 80% / 160 W
+        XCTAssertEqual(wr.powerCap, 27)              // 208 V × 20 A × 80% / 120 W
         XCTAssertEqual(wr.dataRuns.reduce(0) { $0 + $1.cells.count }, 128)
         XCTAssertTrue(rep.issues.filter { $0.level == .error }.isEmpty, "\(rep.issues.map(\.message))")
     }
@@ -96,7 +96,8 @@ final class WallKitTests: XCTestCase {
         let rep = Analysis.analyze(p)
         let cables = Schedules.cables(p, rep, walls: p.walls)
         let wr = rep.walls[p.walls[0].id]!
-        XCTAssertEqual(cables.filter { $0.kind == .data }.count, wr.dataRuns.count)
+        XCTAssertEqual(cables.filter { $0.medium == .cat }.count, wr.dataRuns.count)
+        XCTAssertEqual(cables.filter { $0.medium == .trunk }.count, 2)          // SX40 → XD 1A, 1B
         let bom = Schedules.bom(p, rep, walls: p.walls, sparesPercent: 10)
         let panels = bom.first { $0.category == "LED" }!
         XCTAssertEqual(panels.qty, 128)
@@ -179,5 +180,68 @@ final class WallKitTests: XCTestCase {
         let rep = Analysis.analyze(p)
         XCTAssertEqual(rep.errorCount, 0, "\(rep.issues.map(\.message))")
         XCTAssertEqual(rep.walls[p.walls[1].id]!.feeds.count, 3)
+    }
+
+    // MARK: 1.1
+
+    func testNovaProUHDFiberToCVT10WithBackupsAndBackfeed() {
+        var p = LEDProject.starter()
+        p.processors[0].model = .novaUHD
+        p.processors[0].useFiber = true
+        p.processors[0].fiberBackup = true
+        p.processors[0].backup = true
+        // 16×8 UPAD at 650k px/port → 8 runs of 16: exactly OPT1.
+        let rep = Analysis.analyze(p)
+        let pr = rep.processors[p.processors[0].id]!
+        XCTAssertEqual(pr.spec.directPorts, 16)
+        XCTAssertEqual(pr.spec.maxPixels, 10_400_000)
+        let cables = Schedules.cables(p, rep, walls: p.walls)
+        let runs = rep.walls[p.walls[0].id]!.dataRuns
+        // Ports 1–8 ride OPT1; with backup on, only 8 ports are usable, so one CVT10.
+        XCTAssertTrue(runs.allSatisfy { $0.converter?.hasPrefix("CVT10 1-1") == true }, "\(runs.map(\.converter))")
+        XCTAssertEqual(cables.filter { $0.medium == .fiber }.map(\.from), ["1-OPT1"])
+        XCTAssertEqual(cables.filter { $0.medium == .fiberBackup }.map(\.from), ["1-OPT3"])
+        XCTAssertEqual(cables.filter { $0.medium == .cat }.count, runs.count)
+        XCTAssertEqual(cables.filter { $0.medium == .backfeed }.count, runs.count)
+        XCTAssertEqual(runs.first?.label, "1-P1")
+        XCTAssertEqual(runs.first?.backfeedLabel, "1-P9")
+        let bom = Schedules.bom(p, rep, walls: p.walls, sparesPercent: 0)
+        XCTAssertEqual(bom.first { $0.item.contains("CVT10") }?.qty, 1)
+    }
+
+    func testModeOverrideSetsPortCapacity() {
+        var p = LEDProject.starter()
+        var spec = ProcessorModel.custom.spec
+        spec.directPorts = 16; spec.maxPixels = 10_400_000
+        spec.modeOverrides = [PortModeOverride(frameRate: 120, bitDepth: 10, receivingCard: "A8s", portPixels: 200_000)]
+        p.processors[0].profile = spec
+        p.processors[0].receivingCard = "a8s"
+        p.settings.frameRate = 120; p.settings.bitDepth = 10
+        XCTAssertEqual(Analysis.portCapacity(p, p.processors[0]), 200_000)
+        p.settings.bitDepth = 8                                         // no longer matches → scaled default
+        XCTAssertEqual(Analysis.portCapacity(p, p.processors[0]), 325_000)
+        // Profiles round-trip and older spec JSON without the new fields still decodes.
+        let data = try! JSONEncoder().encode([ProcessorProfile(spec)])
+        XCTAssertEqual(try! JSONDecoder().decode([ProcessorProfile].self, from: data).first?.spec, spec)
+        let old = #"{"vendor":"X","name":"Old","maxInputW":1920,"maxInputH":1080,"maxPixels":2000000,"directPorts":4,"trunks":0,"distributorName":"","portsPerDistributor":0,"portPixels":650000,"halfAbove8Bit":true}"#
+        XCTAssertEqual(try! JSONDecoder().decode(ProcessorSpec.self, from: Data(old.utf8)).opticalPorts, 0)
+    }
+
+    func testTwoFersAndSocapex() {
+        var p = LEDProject.starter()                                    // 16×8 UPAD, 27 per 20 A @ 208 V
+        p.panelTypes[0].spec.maxPerPowerLink = 10
+        p.walls[0].power.pattern.fer = 2
+        p.settings.socapex = true
+        let rep = Analysis.analyze(p)
+        let wr = rep.walls[p.walls[0].id]!
+        XCTAssertEqual(wr.fer, 2)
+        XCTAssertTrue(wr.powerRuns.allSatisfy { $0.cells.count <= 20 && $0.legs.allSatisfy { $0.count <= 10 } })
+        XCTAssertEqual(wr.powerRuns.reduce(0) { $0 + $1.cells.count }, 128)
+        XCTAssertEqual(wr.powerRuns.first?.legLabel(1), "MW-C1b")
+        XCTAssertEqual(wr.powerRuns.first?.soca, "MW-S1 · 1")
+        XCTAssertFalse(rep.issues.contains { $0.level == .error && $0.kind == .power }, "\(rep.issues.map(\.message))")
+        let bom = Schedules.bom(p, rep, walls: p.walls, sparesPercent: 0)
+        XCTAssertNotNil(bom.first { $0.item == "2-fer" })
+        XCTAssertEqual(bom.first { $0.item.hasPrefix("Socapex multicable") }?.qty, Int(ceil(Double(wr.powerRuns.count) / 6)))
     }
 }

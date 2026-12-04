@@ -124,30 +124,86 @@ public struct BOMLine: Hashable, Sendable {
     public var total: Int { qty + spares }
 }
 
+public enum CableMedium: String, Sendable {
+    case cat = "Cat5e", backfeed = "Cat5e backfeed", fiber = "Fiber", fiberBackup = "Fiber backup", trunk = "Fiber trunk"
+    case power = "Power", socapex = "Socapex"
+}
+
+/// One cable to pull: a data or power home run, a backfeed, a fiber or a multicable.
 public struct CableLine: Hashable, Sendable {
     public var wall: String
     public var run: String
     public var kind: WiringKind
+    public var medium: CableMedium
+    /// Where the cable starts: a port, converter, OPT output, circuit or Soca position.
+    public var from: String
+    /// Where it lands: a panel (c.r), converter or breakout.
+    public var to: String
     public var panels: Int
     public var start: Cell?
     public var end: Cell?
     public var jumpers: Int
     public var load: String
     public var phase: String
+    public var note = ""
 }
 
 public enum Schedules {
+    static func cellLabel(_ c: Cell?) -> String { c.map { "\($0.c + 1).\($0.r + 1)" } ?? "—" }
+
+    /// Every cable in the set, in pull order: fiber and trunks first, then each wall's data and power.
     public static func cables(_ p: LEDProject, _ rep: Report, walls: [Wall]) -> [CableLine] {
         var out: [CableLine] = []
+        let procIDs = Set(walls.flatMap(\.processorIDs))
+        for proc in p.processors where procIDs.contains(proc.id) {
+            guard let pr = rep.processors[proc.id] else { continue }
+            let spec = proc.spec
+            if spec.usesDistros {
+                for d in 0..<pr.distrosUsed {
+                    out.append(CableLine(wall: proc.name, run: "\(proc.number)-T\(d + 1)", kind: .data, medium: .trunk, from: proc.name,
+                                         to: "\(spec.distributorName) \(proc.distroName(d))", panels: 0, jumpers: 0, load: "", phase: ""))
+                }
+            }
+            for o in pr.opticalUsed {
+                let first = o * spec.portsPerOptical
+                let ports = "Ethernet \(first + 1)–\(first + spec.portsPerOptical)"
+                out.append(CableLine(wall: proc.name, run: proc.opticalLabel(o), kind: .data, medium: .fiber, from: proc.opticalLabel(o),
+                                     to: proc.converterLabel(o), panels: 0, jumpers: 0, load: "", phase: "", note: ports))
+                if proc.fiberBackup == true, o < spec.opticalBackups {
+                    let b = o + spec.opticalPorts
+                    out.append(CableLine(wall: proc.name, run: proc.opticalLabel(b), kind: .data, medium: .fiberBackup, from: proc.opticalLabel(b),
+                                         to: proc.converterLabel(o), panels: 0, jumpers: 0, load: "", phase: "", note: "Backup for \(proc.opticalLabel(o))"))
+                }
+            }
+        }
         for w in walls {
             guard let wr = rep.walls[w.id] else { continue }
             for r in wr.dataRuns {
-                out.append(CableLine(wall: w.name, run: r.label, kind: .data, panels: r.cells.count, start: r.cells.first, end: r.cells.last,
-                                     jumpers: max(0, r.cells.count - 1), load: "\(Int(r.loadPercent.rounded()))%", phase: ""))
+                let jumpers = max(0, r.cells.count - 1)
+                out.append(CableLine(wall: w.name, run: r.label, kind: .data, medium: .cat, from: r.converter ?? r.label, to: cellLabel(r.cells.first),
+                                     panels: r.cells.count, start: r.cells.first, end: r.cells.last, jumpers: jumpers,
+                                     load: "\(Int(r.loadPercent.rounded()))%", phase: ""))
+                if let bf = r.backfeedLabel {
+                    out.append(CableLine(wall: w.name, run: "\(r.label) BF", kind: .data, medium: .backfeed, from: bf, to: cellLabel(r.cells.last),
+                                         panels: r.cells.count, start: r.cells.last, end: r.cells.first, jumpers: 0, load: "", phase: "",
+                                         note: "Backfeed for \(r.label)"))
+                }
+            }
+            if p.settings.socapex == true {
+                let socas = Set(wr.powerRuns.compactMap { $0.soca?.components(separatedBy: " · ").first })
+                for soca in socas.sorted() {
+                    let circuits = wr.powerRuns.filter { $0.soca?.hasPrefix(soca + " ") == true }.map(\.label)
+                    out.append(CableLine(wall: w.name, run: soca, kind: .power, medium: .socapex, from: "Distro", to: "\(soca) breakout",
+                                         panels: 0, jumpers: 0, load: "", phase: "", note: circuits.joined(separator: ", ")))
+                }
             }
             for r in wr.powerRuns {
-                out.append(CableLine(wall: w.name, run: r.label, kind: .power, panels: r.cells.count, start: r.cells.first, end: r.cells.last,
-                                     jumpers: max(0, r.cells.count - 1), load: String(format: "%.1f A", r.amps), phase: r.phase ?? ""))
+                for (i, leg) in r.legs.enumerated() {
+                    let fer = r.legs.count > 1 ? "\(r.legs.count)-fer leg \(i + 1)" : ""
+                    out.append(CableLine(wall: w.name, run: r.legLabel(i), kind: .power, medium: .power, from: r.soca ?? r.label, to: cellLabel(leg.first),
+                                         panels: leg.count, start: leg.first, end: leg.last, jumpers: max(0, leg.count - 1),
+                                         load: String(format: "%.1f A", r.amps * Double(leg.count) / Double(max(1, r.cells.count))), phase: r.phase ?? "", note: fer))
+                }
             }
         }
         return out
@@ -163,23 +219,43 @@ public enum Schedules {
             lines.append(BOMLine(category: "LED", item: "\(t.spec.mfr) \(t.spec.name)", qty: n, spares: spares(n), note: "\(t.spec.pxW)×\(t.spec.pxH) px, \(fmt(t.spec.kg)) kg"))
         }
         let procIDs = Set(walls.flatMap(\.processorIDs))
-        var models: [ProcessorModel: Int] = [:]
-        var distros = 0
+        var models: [String: Int] = [:]
+        var distros: [String: Int] = [:]
+        var converters: [String: Int] = [:]
         for pr in p.processors where procIDs.contains(pr.id) {
-            models[pr.model, default: 0] += 1
-            if let r = rep.processors[pr.id], pr.spec.usesDistros { distros += r.distrosUsed }
+            models[pr.spec.title, default: 0] += 1
+            guard let r = rep.processors[pr.id] else { continue }
+            if pr.spec.usesDistros { distros[pr.spec.distributorName.isEmpty ? "Distribution unit" : pr.spec.distributorName, default: 0] += r.distrosUsed }
+            if !r.opticalUsed.isEmpty { converters[pr.spec.converterName.isEmpty ? "Fiber converter" : pr.spec.converterName, default: 0] += r.opticalUsed.count }
         }
-        for (m, n) in models.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
-            lines.append(BOMLine(category: "Processing", item: "\(m.spec.vendor) \(m.spec.name)", qty: n, spares: 0, note: ""))
-        }
-        if distros > 0 { lines.append(BOMLine(category: "Processing", item: "Brompton XD distribution unit", qty: distros, spares: 0, note: "10× 1G ports each")) }
+        for (m, n) in models.sorted(by: { $0.key < $1.key }) { lines.append(BOMLine(category: "Processing", item: m, qty: n, spares: 0, note: "")) }
+        for (d, n) in distros.sorted(by: { $0.key < $1.key }) where n > 0 { lines.append(BOMLine(category: "Processing", item: "\(d) distribution unit", qty: n, spares: 0, note: "")) }
+        for (c, n) in converters.sorted(by: { $0.key < $1.key }) { lines.append(BOMLine(category: "Processing", item: "\(c) fiber converter", qty: n, spares: 0, note: "")) }
+
+        let cables = cables(p, rep, walls: walls)
+        func count(_ m: CableMedium) -> Int { cables.filter { $0.medium == m }.count }
         let dataRuns = walls.compactMap { rep.walls[$0.id] }.flatMap(\.dataRuns)
         let powerRuns = walls.compactMap { rep.walls[$0.id] }.flatMap(\.powerRuns)
-        let dJ = dataRuns.reduce(0) { $0 + max(0, $1.cells.count - 1) }, pJ = powerRuns.reduce(0) { $0 + max(0, $1.cells.count - 1) }
-        lines.append(BOMLine(category: "Data", item: "Data home run (etherCON Cat6 / fiber)", qty: dataRuns.count, spares: spares(dataRuns.count), note: "Port to first panel"))
+        let dJ = dataRuns.reduce(0) { $0 + max(0, $1.cells.count - 1) }
+        let pJ = powerRuns.flatMap(\.legs).reduce(0) { $0 + max(0, $1.count - 1) }
+        if count(.trunk) > 0 { lines.append(BOMLine(category: "Data", item: "Processor-to-distro trunk (fiber)", qty: count(.trunk), spares: 0, note: "")) }
+        if count(.fiber) > 0 { lines.append(BOMLine(category: "Data", item: "Fiber, optical output to converter — main", qty: count(.fiber), spares: spares(count(.fiber)), note: "")) }
+        if count(.fiberBackup) > 0 { lines.append(BOMLine(category: "Data", item: "Fiber, optical output to converter — backup", qty: count(.fiberBackup), spares: spares(count(.fiberBackup)), note: "")) }
+        lines.append(BOMLine(category: "Data", item: "Cat5e home run — main", qty: count(.cat), spares: spares(count(.cat)), note: "Port or converter to first panel"))
+        if count(.backfeed) > 0 { lines.append(BOMLine(category: "Data", item: "Cat5e backfeed — backup", qty: count(.backfeed), spares: spares(count(.backfeed)), note: "Backup port to last panel")) }
         lines.append(BOMLine(category: "Data", item: "Panel-to-panel data jumper", qty: dJ, spares: spares(dJ), note: ""))
-        if distros > 0 { lines.append(BOMLine(category: "Data", item: "Processor-to-distro trunk (10G fiber)", qty: distros, spares: 0, note: "")) }
-        lines.append(BOMLine(category: "Power", item: "Power home run (\(Int(p.settings.breakerAmps)) A circuit)", qty: powerRuns.count, spares: spares(powerRuns.count), note: p.settings.voltage.label))
+
+        let socas = count(.socapex)
+        if socas > 0 {
+            lines.append(BOMLine(category: "Power", item: "Socapex multicable (6 circuits)", qty: socas, spares: spares(socas), note: p.settings.voltage.label))
+            lines.append(BOMLine(category: "Power", item: "Socapex breakout (6-way)", qty: socas, spares: spares(socas), note: ""))
+        } else {
+            lines.append(BOMLine(category: "Power", item: "Power home run (\(Int(p.settings.breakerAmps)) A circuit)", qty: powerRuns.count, spares: spares(powerRuns.count), note: p.settings.voltage.label))
+        }
+        for n in 2...4 {
+            let fers = powerRuns.filter { $0.legs.count == n }.count
+            if fers > 0 { lines.append(BOMLine(category: "Power", item: "\(n)-fer", qty: fers, spares: spares(fers), note: "\(n) chains per circuit")) }
+        }
         lines.append(BOMLine(category: "Power", item: "Panel-to-panel power jumper", qty: pJ, spares: spares(pJ), note: ""))
         let outputs = Set(p.processors.filter { procIDs.contains($0.id) && $0.sourceID != nil }.map { "\($0.sourceID!)-\($0.sourceOutput)" }).count
         if outputs > 0 { lines.append(BOMLine(category: "Video", item: "Media server output to processor (DP/HDMI/SDI)", qty: outputs, spares: 0, note: "")) }

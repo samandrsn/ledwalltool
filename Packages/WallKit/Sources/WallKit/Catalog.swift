@@ -18,24 +18,89 @@ public struct PanelSpec: Codable, Hashable, Sendable {
     public var maxPerPort: Int = 0
     /// Max panels on one powerCON/TRUE1 daisy chain; 0 = no limit.
     public var maxPerPowerLink: Int = 0
+    /// false = a catalog estimate (weight/power not confirmed from a spec sheet). nil = entered by the user.
+    public var verified: Bool?
+
+    public var needsCheck: Bool { verified == false }
 }
 
 public enum PanelLibrary {
+    private static func panel(_ mfr: String, _ name: String, px: (Int, Int), mm: (Double, Double), depth: Double, kg: Double,
+                              w: (Double, Double), perPort: Int = 0, perLink: Int = 0, verified: Bool) -> PanelSpec {
+        PanelSpec(mfr: mfr, name: name, pxW: px.0, pxH: px.1, mmW: mm.0, mmH: mm.1, mmD: depth, kg: kg, wMax: w.0, wAvg: w.1,
+                  maxPerPort: perPort, maxPerPowerLink: perLink, verified: verified)
+    }
+
+    /// Pixel counts follow each panel's pitch and size. Entries marked `verified: false` have estimated weight
+    /// or power and show "check specs" in the app until edited.
     public static let all: [PanelSpec] = [
-        PanelSpec(mfr: "Unilumin", name: "UPAD IV 2.6 (500×500)", pxW: 192, pxH: 192, mmW: 500, mmH: 500, mmD: 79, kg: 7.5, wMax: 160, wAvg: 55),
-        PanelSpec(mfr: "Unilumin", name: "UPAD IV 2.6 (500×1000)", pxW: 192, pxH: 384, mmW: 500, mmH: 1000, mmD: 79, kg: 13.5, wMax: 320, wAvg: 110),
-        PanelSpec(mfr: "Absen", name: "Polaris PL3.9 XL (500×1000)", pxW: 128, pxH: 256, mmW: 500, mmH: 1000, mmD: 85, kg: 12.0, wMax: 280, wAvg: 95),
-        PanelSpec(mfr: "Absen", name: "A3 Pro 3.9 (500×500)", pxW: 128, pxH: 128, mmW: 500, mmH: 500, mmD: 80, kg: 7.6, wMax: 160, wAvg: 55),
-        PanelSpec(mfr: "Absen", name: "A3 Pro 3.9 (500×1000)", pxW: 128, pxH: 256, mmW: 500, mmH: 1000, mmD: 80, kg: 13.0, wMax: 300, wAvg: 100),
-        PanelSpec(mfr: "Revelux", name: "2.6 (500×500) — enter specs", pxW: 192, pxH: 192, mmW: 500, mmH: 500, mmD: 80, kg: 7.5, wMax: 170, wAvg: 60),
-        PanelSpec(mfr: "Revelux", name: "3.9 (500×1000) — enter specs", pxW: 128, pxH: 256, mmW: 500, mmH: 1000, mmD: 85, kg: 13.0, wMax: 300, wAvg: 100),
-        PanelSpec(mfr: "ROE", name: "Black Pearl BP2 V2", pxW: 176, pxH: 176, mmW: 500, mmH: 500, mmD: 77, kg: 9.35, wMax: 190, wAvg: 95),
-        PanelSpec(mfr: "Generic", name: "2.6 mm (500×500)", pxW: 192, pxH: 192, mmW: 500, mmH: 500, mmD: 80, kg: 8, wMax: 180, wAvg: 60),
-        PanelSpec(mfr: "Generic", name: "3.9 mm (500×500)", pxW: 128, pxH: 128, mmW: 500, mmH: 500, mmD: 80, kg: 8, wMax: 160, wAvg: 55),
+        // Unilumin
+        panel("Unilumin", "UPAD IV 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 70, kg: 6.3, w: (120, 40), verified: true),
+        panel("Unilumin", "UPAD IV 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 70, kg: 6.3, w: (120, 40), verified: false),
+        // Absen Polaris
+        panel("Absen", "Polaris PL3.9 XL V10 (500×1000)", px: (128, 256), mm: (500, 1000), depth: 88, kg: 12.6, w: (270, 90), perPort: 20, verified: true),
+        panel("Unilumin", "UPAD III 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 80, kg: 9.0, w: (120, 40), verified: false),
+        panel("Absen", "Polaris PL2.9 XL V10 (500×1000)", px: (168, 336), mm: (500, 1000), depth: 88, kg: 12.6, w: (270, 90), verified: true),
+        panel("Absen", "Polaris PL3.9 V10 (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 7.3, w: (135, 45), verified: false),
+        panel("Absen", "Polaris PL2.9 V10 (500×500)", px: (168, 168), mm: (500, 500), depth: 88, kg: 7.3, w: (135, 45), verified: false),
+        panel("Absen", "Polaris PL2.5 Pro V10 (500×500)", px: (200, 200), mm: (500, 500), depth: 88, kg: 7.5, w: (180, 60), verified: false),
+        panel("Absen", "Polaris PL1.9 Pro V10 (500×500)", px: (256, 256), mm: (500, 500), depth: 88, kg: 7.5, w: (180, 60), verified: false),
+        panel("Absen", "Polaris PL3.9 Pro V10 outdoor (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 7.8, w: (230, 80), verified: false),
+        panel("Absen", "Polaris PL3.9 Pro XL V10 outdoor (500×1000)", px: (128, 256), mm: (500, 1000), depth: 88, kg: 13.7, w: (460, 160), verified: false),
+        panel("Absen", "Polaris PL4.8 Pro V10 outdoor (500×500)", px: (104, 104), mm: (500, 500), depth: 88, kg: 7.8, w: (230, 80), verified: false),
+        panel("Absen", "Polaris PL4.8 Pro XL V10 outdoor (500×1000)", px: (104, 208), mm: (500, 1000), depth: 88, kg: 13.7, w: (460, 160), verified: false),
+        // Absen A3 Pro
+        panel("Absen", "A3 Pro 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 80, kg: 9.2, w: (180, 60), verified: false),
+        // ROE Visual
+        panel("ROE", "Black Pearl BP2 V2 (500×500)", px: (176, 176), mm: (500, 500), depth: 77, kg: 9.35, w: (160, 80), verified: true),
+        panel("ROE", "Black Onyx BO3 (500×500)", px: (144, 144), mm: (500, 500), depth: 80, kg: 8.0, w: (180, 60), verified: false),
+        panel("ROE", "Carbon CB3 (600×1200)", px: (160, 320), mm: (600, 1200), depth: 90, kg: 13.0, w: (400, 135), verified: false),
+        panel("ROE", "Carbon CB5 (600×1200)", px: (104, 208), mm: (600, 1200), depth: 90, kg: 12.0, w: (400, 135), verified: false),
+        panel("ROE", "Black Marble BM4 floor (500×500)", px: (104, 104), mm: (500, 500), depth: 90, kg: 11.0, w: (150, 50), verified: false),
+        // THOR and Revelux: fill in from the manufacturer's sheet
+        panel("THOR", "2.6 (500×500) — enter specs", px: (192, 192), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
+        panel("THOR", "3.9 (500×500) — enter specs", px: (128, 128), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
+        panel("Revelux", "2.6 (500×500) — enter specs", px: (192, 192), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
+        panel("Revelux", "3.9 (500×1000) — enter specs", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.0, w: (300, 100), verified: false),
+        // Generic
+        panel("Generic", "2.6 mm (500×500)", px: (192, 192), mm: (500, 500), depth: 80, kg: 8, w: (180, 60), verified: false),
+        panel("Generic", "3.9 mm (500×500)", px: (128, 128), mm: (500, 500), depth: 80, kg: 8, w: (160, 55), verified: false),
     ]
+
+    public static func named(_ prefix: String) -> PanelSpec { all.first { "\($0.mfr) \($0.name)".hasPrefix(prefix) } ?? all[0] }
 }
 
-public struct ProcessorSpec: Hashable, Sendable {
+/// An explicit port capacity for one operating mode. Any field left empty matches every mode.
+public struct PortModeOverride: Codable, Hashable, Identifiable, Sendable {
+    public var id = UUID()
+    /// Frame rate in Hz; nil = any.
+    public var frameRate: Double?
+    /// Bit depth; nil = any.
+    public var bitDepth: Int?
+    /// Receiving card, e.g. "A8s"; empty = any.
+    public var receivingCard = ""
+    /// Pixels per port in this mode (used as-is, no frame-rate scaling).
+    public var portPixels: Int
+    public init(frameRate: Double? = nil, bitDepth: Int? = nil, receivingCard: String = "", portPixels: Int) {
+        self.frameRate = frameRate; self.bitDepth = bitDepth; self.receivingCard = receivingCard; self.portPixels = portPixels
+    }
+
+    public func matches(frameRate fr: Double, bitDepth bd: Int, card: String) -> Bool {
+        (frameRate.map { abs($0 - fr) < 0.01 } ?? true) && (bitDepth.map { $0 == bd } ?? true)
+            && (receivingCard.isEmpty || receivingCard.caseInsensitiveCompare(card) == .orderedSame)
+    }
+
+    public var label: String {
+        [frameRate.map { "\(fmt($0)) Hz" }, bitDepth.map { "\($0)-bit" }, receivingCard.isEmpty ? nil : receivingCard]
+            .compactMap { $0 }.joined(separator: " · ").ifEmptyString("Any mode")
+    }
+}
+
+extension String {
+    func ifEmptyString(_ s: String) -> String { isEmpty ? s : self }
+}
+
+public struct ProcessorSpec: Codable, Hashable, Sendable {
     public var vendor: String
     public var name: String
     public var maxInputW: Int
@@ -51,14 +116,52 @@ public struct ProcessorSpec: Hashable, Sendable {
     public var portPixels: Int
     /// Port capacity halves above 8-bit (Novastar).
     public var halfAbove8Bit: Bool
+    /// Optical outputs carrying Ethernet ports to a fiber converter (NovaPro UHD: OPT 1–2). 0 = none.
+    public var opticalPorts: Int = 0
+    /// Ethernet ports carried by each optical output (8 on the NovaPro UHD).
+    public var portsPerOptical: Int = 0
+    /// Optical outputs that back up the main ones rather than add capacity (OPT 3–4).
+    public var opticalBackups: Int = 0
+    /// Fiber-to-Ethernet converter used with the optical outputs, e.g. CVT10.
+    public var converterName: String = ""
+    /// Explicit pixels-per-port for particular frame rates, bit depths or receiving cards.
+    public var modeOverrides: [PortModeOverride] = []
 
     public var usesDistros: Bool { trunks > 0 }
     public var maxPorts: Int { usesDistros ? trunks * portsPerDistributor : directPorts }
+    public var hasOptical: Bool { opticalPorts > 0 && portsPerOptical > 0 }
+    public var title: String { vendor.isEmpty ? name : "\(vendor) \(name)" }
+}
+
+// Decoding in an extension keeps the memberwise initializer; newer fields default when absent.
+extension ProcessorSpec {
+    private enum CodingKeys: String, CodingKey {
+        case vendor, name, maxInputW, maxInputH, maxPixels, directPorts, trunks, distributorName, portsPerDistributor, portPixels, halfAbove8Bit
+        case opticalPorts, portsPerOptical, opticalBackups, converterName, modeOverrides
+    }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func v<T: Decodable>(_ k: CodingKeys, _ d: T) throws -> T { try c.decodeIfPresent(T.self, forKey: k) ?? d }
+        self.init(vendor: try v(.vendor, ""), name: try v(.name, "Processor"), maxInputW: try v(.maxInputW, 3840), maxInputH: try v(.maxInputH, 2160),
+                  maxPixels: try v(.maxPixels, 8_294_400), directPorts: try v(.directPorts, 8), trunks: try v(.trunks, 0),
+                  distributorName: try v(.distributorName, ""), portsPerDistributor: try v(.portsPerDistributor, 0),
+                  portPixels: try v(.portPixels, 650_000), halfAbove8Bit: try v(.halfAbove8Bit, false),
+                  opticalPorts: try v(.opticalPorts, 0), portsPerOptical: try v(.portsPerOptical, 0), opticalBackups: try v(.opticalBackups, 0),
+                  converterName: try v(.converterName, ""), modeOverrides: try v(.modeOverrides, []))
+    }
+}
+
+/// A reusable processor definition kept in the project, like a panel type. Export and import as JSON.
+public struct ProcessorProfile: Codable, Identifiable, Hashable, Sendable {
+    public var id = UUID()
+    public var spec: ProcessorSpec
+    public init(_ spec: ProcessorSpec) { self.spec = spec }
 }
 
 public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendable {
     case bromptonSX40, bromptonS8, bromptonS4
-    case novaVX4S, novaVX6S, novaUHDJr, novaMX20, novaMX30, novaMX40Pro
+    case novaVX4S, novaVX6S, novaVX400Pro, novaVX600Pro, novaVX1000Pro, novaVX2000Pro, novaVX16s
+    case novaUHD, novaUHDJr, novaMX20, novaMX30, novaMX40Pro
     case custom
 
     public var id: String { rawValue }
@@ -70,12 +173,34 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
         case .bromptonS4: return .init(vendor: "Brompton", name: "Tessera S4", maxInputW: 2048, maxInputH: 1080, maxPixels: 4 * 525_000, directPorts: 4, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 525_000, halfAbove8Bit: false)
         case .novaVX4S: return .init(vendor: "Novastar", name: "VX4S", maxInputW: 3840, maxInputH: 1920, maxPixels: 2_300_000, directPorts: 4, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaVX6S: return .init(vendor: "Novastar", name: "VX6s", maxInputW: 10240, maxInputH: 8192, maxPixels: 3_900_000, directPorts: 6, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
-        case .novaUHDJr: return .init(vendor: "Novastar", name: "NovaPro UHD Jr", maxInputW: 4096, maxInputH: 2160, maxPixels: 10_400_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .novaVX400Pro: return .init(vendor: "Novastar", name: "VX400 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 2_600_000, directPorts: 4, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .novaVX600Pro: return .init(vendor: "Novastar", name: "VX600 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 3_900_000, directPorts: 6, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .novaVX1000Pro: return .init(vendor: "Novastar", name: "VX1000 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 6_500_000, directPorts: 10, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .novaVX2000Pro: return .init(vendor: "Novastar", name: "VX2000 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 13_000_000, directPorts: 20, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .novaVX16s: return .init(vendor: "Novastar", name: "VX16s", maxInputW: 4096, maxInputH: 2160, maxPixels: 10_400_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true,
+                                      opticalPorts: 2, portsPerOptical: 8, opticalBackups: 2, converterName: "CVT10")
+        case .novaUHD: return .init(vendor: "Novastar", name: "NovaPro UHD", maxInputW: 4096, maxInputH: 2160, maxPixels: 10_400_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true,
+                                    opticalPorts: 2, portsPerOptical: 8, opticalBackups: 2, converterName: "CVT10", modeOverrides: Self.uhdModes)
+        case .novaUHDJr: return .init(vendor: "Novastar", name: "NovaPro UHD Jr", maxInputW: 4096, maxInputH: 2160, maxPixels: 10_400_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true,
+                                      opticalPorts: 2, portsPerOptical: 8, opticalBackups: 2, converterName: "CVT10", modeOverrides: Self.uhdModes)
         case .novaMX20: return .init(vendor: "Novastar", name: "COEX MX20", maxInputW: 4096, maxInputH: 2160, maxPixels: 3_900_000, directPorts: 6, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaMX30: return .init(vendor: "Novastar", name: "COEX MX30", maxInputW: 4096, maxInputH: 2160, maxPixels: 6_500_000, directPorts: 10, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaMX40Pro: return .init(vendor: "Novastar", name: "COEX MX40 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 9_000_000, directPorts: 20, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .custom: return .init(vendor: "Custom", name: "Custom processor", maxInputW: 3840, maxInputH: 2160, maxPixels: 8_294_400, directPorts: 8, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: false)
         }
+    }
+}
+
+extension ProcessorModel {
+    /// NovaPro UHD / UHD Jr: 650,000 px per port at 8-bit, 320,000 at 10- and 12-bit (60 Hz).
+    static let uhdModes = [PortModeOverride(frameRate: 60, bitDepth: 10, portPixels: 320_000),
+                           PortModeOverride(frameRate: 60, bitDepth: 12, portPixels: 320_000)]
+
+    /// Built-in models grouped by vendor for menus.
+    public static var byVendor: [(String, [ProcessorModel])] {
+        let models = allCases.filter { $0 != .custom }
+        return Dictionary(grouping: models, by: { $0.spec.vendor }).sorted { $0.key < $1.key }
+            .map { ($0.key, $0.value.sorted { $0.spec.name < $1.spec.name }) }
     }
 }
 

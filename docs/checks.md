@@ -17,6 +17,7 @@ Every change re-runs the checks. Errors (red) mean something won't work as drawn
 
 | Message | Meaning and fix |
 |---|---|
+| *N ports in use but the optical outputs carry only M* | With fiber on, more ports are in use than the main optical outputs carry. Turn fiber off for some runs' processor, or move walls to another processor. |
 | *Port 1A-3: X px exceeds port capacity* | Runs pinned to that port carry too many pixels. Move one to another port. |
 | *Port 1A-3: shared by N runs* (warning) | Two runs are pinned to the same port. |
 | *needs N ports but only M available — add distro 1C* | Add a distro, or turn on **Size distros automatically**. |
@@ -40,3 +41,4 @@ Every change re-runs the checks. Errors (red) mean something won't work as drawn
 | Message | Meaning and fix |
 |---|---|
 | *circuit X A exceeds breaker × load limit* | A custom power run draws too much. Shorten it, or check the breaker and load limit in Project Settings. |
+| *a power leg has N panels (link max M)* | A fered chain is longer than the panel's power-link limit. Use a bigger fer or lower **Max per run**. |

@@ -88,12 +88,46 @@ struct SidebarView: View {
                     Text("Panel Types")
                     Spacer()
                     Menu {
-                        ForEach(Array(PanelLibrary.all.enumerated()), id: \.offset) { _, spec in
-                            Button("\(spec.mfr) \(spec.name)") { selection = .panelType(store.addPanelType(spec)) }
-                        }
+                        PanelLibraryMenu { selection = .panelType(store.addPanelType($0)) }
                     } label: { Image(systemName: "plus") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .help("Add a panel type from the library")
+                }
+            }
+
+            Section {
+                ForEach(p.processorProfiles) { prof in
+                    HStack {
+                        Label(prof.spec.title, systemImage: "cpu.fill")
+                        Spacer()
+                        Text(verbatim: "\(prof.spec.maxPorts) ports").foregroundStyle(.secondary).font(.caption)
+                    }
+                    .tag(Selection.processorProfile(prof.id))
+                    .contextMenu {
+                        Button("Export…") { Exporters.exportProcessorProfiles(store, only: [prof.id]) }
+                        Button("Delete", role: .destructive) { store.deleteProcessorProfile(prof.id); selection = .project }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Processor Profiles")
+                    Spacer()
+                    Menu {
+                        Button("New Custom Profile") {
+                            var spec = ProcessorModel.custom.spec; spec.name = "New processor"
+                            selection = .processorProfile(store.addProcessorProfile(spec))
+                        }
+                        Divider()
+                        ForEach(ProcessorModel.byVendor, id: \.0) { vendor, models in
+                            Menu("Copy of \(vendor)") {
+                                ForEach(models) { m in Button(m.spec.name) { selection = .processorProfile(store.addProcessorProfile(m.spec)) } }
+                            }
+                        }
+                        Divider()
+                        Button("Import Profiles…") { Exporters.importProcessorProfiles(store) }
+                    } label: { Image(systemName: "plus") }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .help("Add or import a processor profile")
                 }
             }
         }

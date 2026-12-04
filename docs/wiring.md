@@ -34,6 +34,12 @@ Choose **Custom** to wire by hand. The current auto runs are copied so you can e
 - **Reverse**, **Clear** and **Delete Run** act on the selected run (click a run in the bottom bar).
 - **Port** pins the selected data run to a specific port, such as 1B-3. Runs left on **Auto** take the next free port.
 
+## Backfeed
+
+Turn on **Redundant backfeed** for a processor and every data run gets a second cable from a backup port to its **last** panel. Usable ports halve: ports in the first half are mains and each loops back to its partner in the second half (on a 16-port processor, 1-P1 backfeeds from 1-P9).
+
+The backup port is shown as a dashed **BF** tag on the last panel in the 2D Map and on the data sheets, in the run's chip in the bottom bar, in the data legend, and as its own **Cat5e backfeed** line in the cable schedule and BOM.
+
 Right-click any run in the bottom bar to move it to another processor or, in Custom, pin its port.
 
 ## Data limits
@@ -55,3 +61,13 @@ Circuits are sized from the project's power settings: voltage × breaker × load
 - Circuits are labelled with the wall's code and a number, for example **IR-C3**. Set the code in the wall inspector.
 - With **Three-phase distro** on, circuits are spread round-robin across the legs (L1-L2, L2-L3, L3-L1 at 208 V) and shown under each home run. The Project Settings inspector shows the load on each leg and a suggested feeder size.
 - Power can be auto or custom, just like data.
+
+### 2-fers, 3-fers and 4-fers
+
+In the Power layer's **Fer** menu, choose 2-fer, 3-fer or 4-fer to split each circuit into that many chains. Each chain is limited by the panel's **Max panels per power link** (and shares the circuit's amps), so circuits carry more panels with shorter chains.
+
+Legs are labelled **IL-C3a**, **IL-C3b** and so on, drawn separately on the power map, listed as separate lines in the cable schedule, and the BOM counts the fers.
+
+### Socapex
+
+Turn on **Socapex multicable** in Project Settings to deliver circuits six at a time. Each wall's circuits are grouped onto multicables in order (**IL-S1 · 1** to **· 6**, then **IL-S2**). The Soca position appears under each home-run tag, the cable schedule lists each multicable and breakout, and the BOM counts multicables and 6-way breakouts instead of single home runs.

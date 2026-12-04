@@ -38,10 +38,14 @@ struct LEDWallToolApp: App {
                 Button("Drawing Set…") { store.showExport = true }.keyboardShortcut("e")
                 Button("Drawings (PDF) with Last Settings…") { Exporters.exportDrawingsPDF(store) }.keyboardShortcut("e", modifiers: [.command, .shift])
                 Button("Pixel Maps (PNG)…") { Exporters.exportPixelMaps(store) }
+                Button("Cable Pull List (CSV)…") { Exporters.exportCablePullList(store) }
                 Button("Resource Report (CSV)…") { Exporters.exportCSV(store) }
                 Divider()
                 Button("Export Panel Library…") { Exporters.exportPanelLibrary(store) }
                 Button("Import Panel Library…") { Exporters.importPanelLibrary(store) }
+                Divider()
+                Button("Export Processor Profiles…") { Exporters.exportProcessorProfiles(store) }
+                Button("Import Processor Profiles…") { Exporters.importProcessorProfiles(store) }
             }
         }
     }

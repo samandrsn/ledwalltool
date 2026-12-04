@@ -155,6 +155,13 @@ struct MapView: View {
             Picker("Runs", selection: pat.chunk) { ForEach(Chunking.allCases) { Text($0.label).tag($0) } }
                 .labelsHidden().fixedSize()
         }
+        if kind == .power {
+            Picker("Fer", selection: Binding(get: { pat.wrappedValue.fer ?? 1 }, set: { pat.wrappedValue.fer = $0 == 1 ? nil : $0 })) {
+                Text("1 chain per circuit").tag(1); Text("2-fer").tag(2); Text("3-fer").tag(3); Text("4-fer").tag(4)
+            }
+            .fixedSize()
+            .help("Feed each circuit through a fer, splitting it into 2–4 chains. The panel's power-link limit applies per chain.")
+        }
         LabeledContent("Max per run") {
             CommitField(label: "Max", value: Binding(get: { Double(pat.wrappedValue.maxPerRun) }, set: { pat.wrappedValue.maxPerRun = max(0, Int($0.rounded())) }), integer: true).frame(width: 44).multilineTextAlignment(.trailing)
         }
@@ -202,8 +209,8 @@ struct MapView: View {
     private func runsBar(_ wall: Wall, _ wr: WallReport, _ kind: WiringKind) -> some View {
         let cap = kind == .data ? wr.dataCap : wr.powerCap
         let items: [(String, Int, String)] = kind == .data
-            ? wr.dataRuns.map { ($0.label, $0.cells.count, "\(Int($0.loadPercent.rounded()))%") }
-            : wr.powerRuns.map { ($0.label, $0.cells.count, F.amps($0.amps) + ($0.phase.map { " \($0)" } ?? "")) }
+            ? wr.dataRuns.map { ($0.label, $0.cells.count, "\(Int($0.loadPercent.rounded()))%" + ($0.backfeedLabel.map { " · BF \($0)" } ?? "")) }
+            : wr.powerRuns.map { ($0.label, $0.cells.count, F.amps($0.amps) + ($0.phase.map { " \($0)" } ?? "") + ($0.legs.count > 1 ? " · \($0.legs.count)-fer" : "")) }
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(items.indices, id: \.self) { i in
@@ -250,10 +257,19 @@ struct MapView: View {
 
     private func draw(_ ctx: GraphicsContext, _ L: MapLayout, _ wall: Wall, _ wr: WallReport) {
         let kind = layer.kind
-        let runs: [[Cell]] = kind == .data ? wr.dataRuns.map(\.cells) : kind == .power ? wr.powerRuns.map(\.cells) : []
-        let labels: [String] = kind == .data ? wr.dataRuns.map(\.label) : kind == .power ? wr.powerRuns.map(\.label) : []
+        // One stroke per data run, or per leg of a power circuit (fers have 2–4 legs).
+        struct Stroke { var cells: [Cell]; var run: Int; var label: String; var sub: String?; var end: String? }
+        let strokes: [Stroke] = kind == .data
+            ? wr.dataRuns.enumerated().map { i, r in Stroke(cells: r.cells, run: i, label: r.label, sub: nil, end: r.backfeedLabel.map { "BF \($0)" }) }
+            : kind == .power
+            ? wr.powerRuns.enumerated().flatMap { i, r in
+                r.legs.enumerated().map { li, leg in
+                    Stroke(cells: leg, run: i, label: r.legLabel(li), sub: [r.phase, li == 0 ? r.soca : nil].compactMap { $0 }.joined(separator: " · "), end: nil)
+                }
+            }
+            : []
         var at: [Cell: (run: Int, idx: Int)] = [:]
-        for (ri, run) in runs.enumerated() { for (pi, c) in run.enumerated() { at[c] = (ri, pi) } }
+        for st in strokes { for (pi, c) in st.cells.enumerated() { at[c] = (st.run, pi) } }
         let fs = L.fontSize
         let ink = Color(white: 0.92)
         let feeds = wall.feeds
@@ -292,23 +308,32 @@ struct MapView: View {
         }
 
         if let kind {
-            for (ri, run) in runs.enumerated() where !run.isEmpty {
-                let pts = run.map(L.center)
+            for st in strokes where !st.cells.isEmpty {
+                let ri = st.run
+                let pts = st.cells.map(L.center)
                 var path = Path(); path.addLines(pts)
                 let col = RunPalette.color(ri, kind)
                 ctx.stroke(path, with: .color(.black.opacity(0.85)), style: StrokeStyle(lineWidth: fs * 0.32, lineCap: .round, lineJoin: .round))
                 ctx.stroke(path, with: .color(col), style: StrokeStyle(lineWidth: fs * 0.17, lineCap: .round, lineJoin: .round))
                 if pts.count > 1 { arrow(ctx, from: pts[pts.count - 2], to: pts[pts.count - 1], size: fs * 0.8, color: col) }
-                let label = labels[safe: ri] ?? "\(ri + 1)"
-                let tag = Text(label).font(.system(size: fs, weight: .bold)).foregroundColor(.black)
+                let tag = Text(st.label).font(.system(size: fs, weight: .bold)).foregroundColor(.black)
                 let resolved = ctx.resolve(tag)
                 let ts = resolved.measure(in: CGSize(width: 400, height: 100))
                 let box = CGRect(x: pts[0].x - ts.width / 2 - fs * 0.45, y: pts[0].y - ts.height / 2 - fs * 0.15, width: ts.width + fs * 0.9, height: ts.height + fs * 0.3)
                 ctx.fill(Path(roundedRect: box, cornerRadius: fs * 0.3), with: .color(col))
                 ctx.stroke(Path(roundedRect: box, cornerRadius: fs * 0.3), with: .color(.black.opacity(0.8)), lineWidth: 0.7)
                 ctx.draw(resolved, at: pts[0])
-                if kind == .power, let ph = wr.powerRuns[safe: ri]?.phase {
-                    ctx.draw(Text(ph).font(.system(size: fs * 0.8)).foregroundColor(ink), at: CGPoint(x: pts[0].x, y: box.maxY + fs * 0.6))
+                if let sub = st.sub, !sub.isEmpty {
+                    ctx.draw(Text(sub).font(.system(size: fs * 0.8)).foregroundColor(ink), at: CGPoint(x: pts[0].x, y: box.maxY + fs * 0.6))
+                }
+                // Backfeed: an outlined tag on the last panel, where the backup port lands.
+                if let end = st.end, let last = pts.last {
+                    let r = ctx.resolve(Text(end).font(.system(size: fs * 0.85, weight: .bold)).foregroundColor(col))
+                    let sz = r.measure(in: CGSize(width: 400, height: 100))
+                    let b = CGRect(x: last.x - sz.width / 2 - fs * 0.4, y: last.y + fs * 0.7, width: sz.width + fs * 0.8, height: sz.height + fs * 0.25)
+                    ctx.fill(Path(roundedRect: b, cornerRadius: fs * 0.3), with: .color(.black.opacity(0.8)))
+                    ctx.stroke(Path(roundedRect: b, cornerRadius: fs * 0.3), with: .color(col), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    ctx.draw(r, at: CGPoint(x: b.midX, y: b.midY))
                 }
             }
         }

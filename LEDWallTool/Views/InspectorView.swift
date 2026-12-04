@@ -17,6 +17,11 @@ extension ProjectStore {
         return Binding(get: { self.project.servers.first { $0.id == id } ?? x },
                        set: { v in if let i = self.project.serverIndex(id) { self.project.servers[i] = v } })
     }
+    func processorProfileBinding(_ id: UUID) -> Binding<ProcessorProfile>? {
+        guard let x = project.processorProfiles.first(where: { $0.id == id }) else { return nil }
+        return Binding(get: { self.project.processorProfiles.first { $0.id == id } ?? x },
+                       set: { self.updateProcessorProfile($0) })
+    }
     func panelTypeBinding(_ id: UUID) -> Binding<PanelType>? {
         guard let x = project.panelTypes.first(where: { $0.id == id }) else { return nil }
         return Binding(get: { self.project.panelTypes.first { $0.id == id } ?? x },
@@ -40,6 +45,8 @@ struct InspectorView: View {
                 if let b = store.serverBinding(id) { ServerInspector(server: b, selection: $selection) } else { ProjectInspector() }
             case .panelType(let id):
                 if let b = store.panelTypeBinding(id) { PanelTypeInspector(type: b, selection: $selection) } else { ProjectInspector() }
+            case .processorProfile(let id):
+                if let b = store.processorProfileBinding(id) { ProcessorProfileInspector(profile: b, selection: $selection) } else { ProjectInspector() }
             }
         }
         .formStyle(.grouped)
@@ -142,6 +149,7 @@ struct ProjectInspector: View {
                     Text("80% (continuous)").tag(0.8); Text("100%").tag(1.0)
                 }
                 Toggle("Three-phase distro (balance legs)", isOn: $store.project.settings.threePhase)
+                Toggle("Socapex multicable (6 circuits each)", isOn: Binding(get: { store.project.settings.socapex ?? false }, set: { store.project.settings.socapex = $0 ? true : nil }))
                 Picker("Units", selection: $store.project.settings.units) {
                     Text("Feet / pounds").tag(UnitSystem.imperial); Text("Meters / kilograms").tag(UnitSystem.metric)
                 }
@@ -208,7 +216,7 @@ struct WallInspector: View {
                     LabeledContent("Weight", value: F.weight(wr.kg))
                     LabeledContent("Power max / typical", value: "\(F.kw(wr.wMax)) / \(F.kw(wr.wAvg))")
                     LabeledContent("Data", value: "\(wr.dataRuns.count) ports · ≤\(wr.dataCap) per port")
-                    LabeledContent("Power", value: "\(wr.powerRuns.count) circuits · ≤\(wr.powerCap) per circuit")
+                    LabeledContent("Power", value: "\(wr.powerRuns.count) circuits · ≤\(wr.powerCap) per circuit" + (wr.fer > 1 ? " · \(wr.fer)-fer, ≤\(wr.legCap)/chain" : ""))
                 }
                 .monospacedDigit()
             }
@@ -415,11 +423,20 @@ struct ProcessorInspector: View {
             Section {
                 TextField("Name", text: $proc.name)
                 TextField("Number", text: $proc.number)
-                Picker("Model", selection: $proc.model) {
-                    ForEach(["Brompton", "Novastar", "Custom"], id: \.self) { vendor in
-                        Section(vendor) {
-                            ForEach(ProcessorModel.allCases.filter { $0.spec.vendor == vendor }) { Text($0.spec.name).tag($0) }
-                        }
+                Picker("Model", selection: modelChoice) {
+                    ForEach(ProcessorModel.byVendor, id: \.0) { vendor, models in
+                        Section(vendor) { ForEach(models) { Text($0.spec.name).tag("m:" + $0.rawValue) } }
+                    }
+                    if !p.processorProfiles.isEmpty {
+                        Section("Profiles") { ForEach(p.processorProfiles) { Text($0.spec.title).tag("p:" + $0.id.uuidString) } }
+                    }
+                    Section { Text("New Custom Profile…").tag("new") }
+                }
+                if let pid = proc.profileID {
+                    Button { selection = .processorProfile(pid) } label: { Label("Edit Profile", systemImage: "slider.horizontal.3") }
+                } else {
+                    Button { if let id = store.makeEditableProfile(for: proc.id) { selection = .processorProfile(id) } } label: {
+                        Label("Make Editable Profile", systemImage: "square.and.pencil")
                     }
                 }
             } header: { Text("Processor") } footer: {
@@ -442,9 +459,24 @@ struct ProcessorInspector: View {
                         IntField(label: "\(spec.distributorName) distros", value: $proc.distros, range: 0...spec.trunks, stepper: true)
                     }
                 }
-                Toggle("Redundant ports (halves usable)", isOn: $proc.backup)
+                Toggle("Redundant backfeed (halves usable ports)", isOn: $proc.backup)
+                TextField("Receiving card", text: Binding(get: { proc.receivingCard ?? "" }, set: { proc.receivingCard = $0.isEmpty ? nil : $0 }), prompt: Text("e.g. A8s"))
                 IntField(label: "Port capacity override", value: $proc.portPixelsOverride, unit: "px")
-            } header: { Text("Distribution") } footer: { Text("Override is pixels per port at 60 Hz 8-bit; 0 uses the model default.") }
+            } header: { Text("Distribution") } footer: {
+                Text("Backfeed loops the end of every run back to a second port\(proc.backup ? ", labelled like \(proc.portLabel(0)) → BF \(proc.portLabel(spec.maxPorts / 2))" : ""). The receiving card picks per-mode port capacities from the profile. Override is pixels per port at 60 Hz 8-bit; 0 uses the model.")
+            }
+            if spec.hasOptical {
+                Section {
+                    Toggle("Fiber to \(spec.converterName.isEmpty ? "converters" : spec.converterName)", isOn: Binding(get: { proc.useFiber ?? false }, set: { proc.useFiber = $0 }))
+                    if proc.fiberActive && spec.opticalBackups > 0 {
+                        Toggle("Run backup fiber (OPT \(spec.opticalPorts + 1)–\(spec.opticalPorts + spec.opticalBackups))", isOn: Binding(get: { proc.fiberBackup ?? false }, set: { proc.fiberBackup = $0 }))
+                    }
+                } header: { Text("Fiber") } footer: {
+                    Text((0..<spec.opticalPorts).map { "OPT \($0 + 1) carries ports \($0 * spec.portsPerOptical + 1)–\(($0 + 1) * spec.portsPerOptical)" }.joined(separator: "; ")
+                         + (spec.opticalBackups > 0 ? ". OPT \(spec.opticalPorts + 1)–\(spec.opticalPorts + spec.opticalBackups) are their backups." : ".")
+                         + " The cable list shows fiber to each \(spec.converterName.isEmpty ? "converter" : spec.converterName) and Cat5e from there to the wall.")
+                }
+            }
             Section("Source") {
                 Picker("Media server", selection: $proc.sourceID) {
                     Text("None").tag(UUID?.none)
@@ -460,6 +492,10 @@ struct ProcessorInspector: View {
                 Section("Capacity") {
                     LabeledContent("Model limits", value: "\(spec.maxInputW)×\(spec.maxInputH) · \(F.mp(spec.maxPixels))")
                     LabeledContent("Per port", value: "\(r.portCapacity.formatted()) px @ \(fmt(p.settings.frameRate)) Hz")
+                    Text(r.capacityNote).font(.caption).foregroundStyle(.secondary)
+                    if !r.opticalUsed.isEmpty {
+                        LabeledContent("Fiber", value: r.opticalUsed.map(proc.opticalLabel).joined(separator: ", ") + " → \(r.opticalUsed.count) × \(spec.converterName)")
+                    }
                     LabeledContent("Ports", value: "\(r.portsNeeded) used / \(r.portsAvailable) available")
                     if spec.usesDistros {
                         LabeledContent("Distros", value: (0..<max(r.distrosUsed, 0)).map(proc.distroName).joined(separator: ", ").ifEmpty("None") + " · need \(r.distrosNeeded)")
@@ -474,6 +510,116 @@ struct ProcessorInspector: View {
                 Button("Delete Processor", role: .destructive) { let id = proc.id; selection = .project; store.deleteProcessor(id) }
             }
         }
+    }
+}
+
+extension ProcessorInspector {
+    /// "m:<model>" for a built-in model, "p:<uuid>" for a profile, "new" to start a custom profile.
+    var modelChoice: Binding<String> {
+        Binding(get: { proc.profileID.map { "p:" + $0.uuidString } ?? "m:" + proc.model.rawValue },
+                set: { v in
+                    if v == "new" {
+                        proc.profileID = nil; proc.profile = nil; proc.model = .custom
+                        if let id = store.makeEditableProfile(for: proc.id) { selection = .processorProfile(id) }
+                    } else if v.hasPrefix("p:"), let id = UUID(uuidString: String(v.dropFirst(2))) {
+                        store.setProfile(id, for: proc.id)
+                    } else if let m = ProcessorModel(rawValue: String(v.dropFirst(2))) {
+                        proc.profileID = nil; proc.profile = nil; proc.model = m
+                    }
+                })
+    }
+}
+
+/// The panel library grouped by manufacturer; estimates are marked so nobody plans off them unawares.
+struct PanelLibraryMenu: View {
+    let pick: (PanelSpec) -> Void
+    var body: some View {
+        let groups = Dictionary(grouping: PanelLibrary.all, by: \.mfr)
+        ForEach(groups.keys.sorted(), id: \.self) { mfr in
+            Menu(mfr) {
+                ForEach(groups[mfr]!, id: \.name) { s in Button(s.needsCheck ? "\(s.name) — check specs" : s.name) { pick(s) } }
+            }
+        }
+    }
+}
+
+// MARK: - Processor profile
+
+struct ProcessorProfileInspector: View {
+    @EnvironmentObject private var store: ProjectStore
+    @Binding var profile: ProcessorProfile
+    @Binding var selection: Selection?
+
+    var body: some View {
+        let spec = $profile.spec
+        let users = store.project.processors.filter { $0.profileID == profile.id }
+        Form {
+            Section {
+                TextField("Vendor", text: spec.vendor)
+                TextField("Name", text: spec.name)
+            } header: { Text("Processor Profile") } footer: {
+                Text(users.isEmpty ? "Not used yet. Pick it as a processor's model." : "Used by \(users.map(\.name).joined(separator: ", ")). Changes apply to them right away.")
+            }
+            Section("Input & Capacity") {
+                IntField(label: "Max input width", value: spec.maxInputW, unit: "px")
+                IntField(label: "Max input height", value: spec.maxInputH, unit: "px")
+                IntField(label: "Total pixel capacity", value: spec.maxPixels, unit: "px")
+            }
+            Section {
+                IntField(label: "Distro trunks", value: spec.trunks, range: 0...16, stepper: true)
+                if profile.spec.trunks > 0 {
+                    TextField("Distro name", text: spec.distributorName, prompt: Text("e.g. XD"))
+                    IntField(label: "Ports per distro", value: spec.portsPerDistributor, range: 1...64, stepper: true)
+                } else {
+                    IntField(label: "Ethernet ports", value: spec.directPorts, range: 1...128, stepper: true)
+                }
+                IntField(label: "Pixels per port", value: spec.portPixels, unit: "px")
+                Toggle("Halve per-port pixels above 8-bit", isOn: spec.halfAbove8Bit)
+            } header: { Text("Outputs") } footer: { Text("Pixels per port is the 60 Hz, 8-bit figure; it scales with frame rate unless a mode below matches.") }
+            Section {
+                IntField(label: "Optical outputs", value: spec.opticalPorts, range: 0...16, stepper: true)
+                if profile.spec.opticalPorts > 0 {
+                    IntField(label: "Ethernet ports per optical", value: spec.portsPerOptical, range: 1...64, stepper: true)
+                    IntField(label: "Backup optical outputs", value: spec.opticalBackups, range: 0...16, stepper: true)
+                    TextField("Converter", text: spec.converterName, prompt: Text("e.g. CVT10"))
+                }
+            } header: { Text("Fiber") } footer: { Text("Main optical outputs carry Ethernet ports in order (OPT 1 = ports 1–8…). Backup outputs mirror them and add no capacity.") }
+            Section {
+                ForEach(spec.modeOverrides) { $m in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Picker("Rate", selection: $m.frameRate) {
+                                Text("Any rate").tag(Double?.none)
+                                ForEach(frameRates, id: \.self) { Text("\(fmt($0)) Hz").tag(Optional($0)) }
+                            }
+                            .labelsHidden()
+                            Picker("Depth", selection: $m.bitDepth) {
+                                Text("Any depth").tag(Int?.none)
+                                ForEach([8, 10, 12], id: \.self) { Text("\($0)-bit").tag(Optional($0)) }
+                            }
+                            .labelsHidden()
+                        }
+                        HStack {
+                            TextField("Card", text: $m.receivingCard, prompt: Text("Any card")).labelsHidden()
+                            CommitField(label: "Pixels", value: Binding(get: { Double(m.portPixels) }, set: { m.portPixels = max(1, Int($0)) }), integer: true)
+                                .labelsHidden().multilineTextAlignment(.trailing).frame(width: 90)
+                            Text("px").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .onDelete { profile.spec.modeOverrides.remove(atOffsets: $0) }
+                Button { profile.spec.modeOverrides.append(PortModeOverride(frameRate: store.project.settings.frameRate, bitDepth: store.project.settings.bitDepth, portPixels: profile.spec.portPixels)) } label: {
+                    Label("Add Mode", systemImage: "plus")
+                }
+            } header: { Text("Per-Mode Port Capacity") } footer: {
+                Text("When the project's frame rate and bit depth (and the processor's receiving card) match a row, that row's pixels per port are used exactly. Swipe or right-click to delete.")
+            }
+            Section {
+                Button { Exporters.exportProcessorProfiles(store, only: [profile.id]) } label: { Label("Export Profile…", systemImage: "square.and.arrow.up") }
+                Button("Delete Profile", role: .destructive) { let id = profile.id; selection = .project; store.deleteProcessorProfile(id) }
+            }
+        }
+        .monospacedDigit()
     }
 }
 
@@ -527,14 +673,19 @@ struct PanelTypeInspector: View {
         Form {
             Section {
                 LabeledContent("Load preset") {
-                    Menu("Library") {
-                        ForEach(Array(PanelLibrary.all.enumerated()), id: \.offset) { _, s in Button("\(s.mfr) \(s.name)") { type.spec = s } }
-                    }
+                    Menu("Library") { PanelLibraryMenu { type.spec = $0 } }
                     .fixedSize()
                 }
                 TextField("Manufacturer", text: $type.spec.mfr)
                 TextField("Model", text: $type.spec.name)
             } header: { Text("Panel Type") }
+            if type.spec.needsCheck {
+                Section {
+                    Label("Weight and power are catalog estimates. Check them against the manufacturer's spec sheet before planning power.", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Button("Mark as Checked") { type.spec.verified = true }
+                }
+            }
             Section("Pixels & Size") {
                 IntField(label: "Pixels wide", value: $type.spec.pxW, range: 1...4096)
                 IntField(label: "Pixels high", value: $type.spec.pxH, range: 1...4096)

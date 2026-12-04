@@ -23,13 +23,15 @@
 LED Wall Tool turns a set of walls, processors and a media server into the paperwork a crew needs on show day: data maps, power maps, build sheets, pixel maps and a content comp. It also checks that nothing is over capacity before you get there.
 
 - **Many walls, many processors.** Lay out IMAG, center walls, headers and wings. Use as many processors as you need, named the way crews say them: processor **1**, distros **1A** and **1B**, port **1A-3**.
-- **Brompton and Novastar built in.** Tessera SX40 with XD, plus S8, S4, VX4S, VX6s, NovaPro UHD Jr and MX20/30/40 Pro. Panel library includes Unilumin UPAD IV, Absen Polaris and A3 Pro, ROE and Revelux.
+- **Brompton and Novastar built in.** Tessera SX40 with XD, S8 and S4; Novastar VX4S, VX6s, VX Pro series, VX16s, NovaPro UHD and UHD Jr, and COEX MX20/30/40 Pro. Panel library covers Unilumin UPAD, Absen Polaris (every pitch) and A3 Pro, ROE, THOR and Revelux.
+- **Your own processors.** Build processor profiles with your own port count, pixel capacity and per-mode port capacity, and share them as JSON like panel types.
+- **Fiber and Cat5e.** Run fiber from optical outputs to converters such as the CVT10, with main and backup fiber counted separately from Cat5e home runs and backfeeds.
 - **Auto wiring, or wire it yourself.** Data and power runs are recommended automatically (N, S/zig-zag, Z, straight, U, C, center-out). Switch any wall to custom and drag runs by hand.
 - **Split a wall any way.** Paint panels onto other processors: down the middle, the bottom two rows, a single column. Each piece gets its own runs, ports and canvas position.
 - **Curves, corners and headers.** Concave and convex curves, per-hinge curve blocks, corner wings and tilted headers that follow the wall below.
 - **Catch problems early.** Port pixel load, distro count, processor pixel capacity, input resolution, canvas fit, media server outputs and circuit load are all checked, with the fix spelled out.
-- **Power and weight.** Circuits sized to your breaker and derate, amps at 120, 208, 230 and 240 V, three-phase balancing, feeder size and weight per wall and per column.
-- **As-built drawing set.** Vector PDF with a title block, revisions and sheet numbers. Audience or rear (build side) views, curve-block schedules, cable schedule, BOM and pixel maps.
+- **Power and weight.** Circuits sized to your breaker and derate, 2-fers to 4-fers, Socapex breakouts, amps at 120, 208, 230 and 240 V, three-phase balancing, feeder size and weight per wall and per column.
+- **As-built drawing set.** Vector PDF with a title block, revisions and sheet numbers. Audience or rear (build side) views, backfeed labels, curve-block schedules, cable schedule, BOM and pixel maps, plus a CSV cable pull list.
 - **Content comp and mask.** Lay out the whole Resolume-style comp, then export a transparent mask, a labelled template and the output slice list.
 
 ## Screenshots
@@ -104,7 +106,7 @@ cd Packages/WallKit && swift test
 
 ## Known limits
 
-- Catalog figures are typical published specs. Check panels and processors against current manufacturer data before a show. Revelux entries are placeholders to fill in.
+- Catalog figures are typical published specs. Panels whose weight or power couldn't be confirmed from a spec sheet are marked **check specs** in the app until you edit them. THOR and Revelux entries are placeholders to fill in. Check panels and processors against current manufacturer data before a show.
 - The 3D view is hidden in this release.
 
 ## To be added based off of feedback
