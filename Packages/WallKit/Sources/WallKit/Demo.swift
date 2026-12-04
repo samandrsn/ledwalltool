@@ -2,7 +2,8 @@ import Foundation
 
 extension LEDProject {
     /// A sample arena set for screenshots and first-time exploring: two IMAG walls, a curved center wall
-    /// split across three processors with a tilted header, four SX40s on one 4-output media server.
+    /// split across three processors with a tilted header, a NovaPro UHD on fiber to a CVT10 with backfeed,
+    /// three SX40s, fered power on Socapex, and one example processor profile.
     public static func demo() -> LEDProject {
         var p = LEDProject()
         p.name = "Demo Arena Set"
@@ -23,11 +24,22 @@ extension LEDProject {
             pr.sourceOutput = i
             return pr
         }
+        // Processor 1: NovaPro UHD over fiber to a CVT10, backup fiber and backfeed on every run.
+        p.processors[0].model = .novaUHD
+        p.processors[0].useFiber = true
+        p.processors[0].fiberBackup = true
+        p.processors[0].backup = true
+        p.settings.socapex = true
+        var example = ProcessorModel.novaUHD.spec
+        example.name = "NovaPro UHD (A8s, 120 Hz)"
+        example.modeOverrides.append(PortModeOverride(frameRate: 120, bitDepth: 8, receivingCard: "A8s", portPixels: 325_000))
+        p.processorProfiles = [ProcessorProfile(example)]
         let ids = p.processors.map(\.id)
 
         var left = Wall(name: "IMAG Left", colorHex: Wall.palette[0], panelTypeID: upad, cols: 12, rows: 7)
         left.position = Vec3(-12.5, 1, 1.5); left.yaw = 15; left.rigging = .flown
         left.processorID = ids[0]
+        left.power.pattern.fer = 2
 
         var center = Wall(name: "Center", colorHex: Wall.palette[1], panelTypeID: upad, cols: 20, rows: 9)
         center.position = Vec3(-5, 0, 0)
@@ -48,6 +60,7 @@ extension LEDProject {
         right.position = Vec3(6.5, 1, 0); right.yaw = -15; right.rigging = .flown
         right.processorID = ids[3]
         right.canvasY = 384
+        right.power.ferOverrides = [0: 2]
 
         p.walls = [left, center, header, right]
         let rects = Comp.rects(p, Analysis.analyze(p))

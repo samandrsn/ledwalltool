@@ -31,31 +31,34 @@ public enum PanelLibrary {
                   maxPerPort: perPort, maxPerPowerLink: perLink, verified: verified)
     }
 
-    /// Pixel counts follow each panel's pitch and size. Entries marked `verified: false` have estimated weight
-    /// or power and show "check specs" in the app until edited.
+    /// `verified: true` = pixels, weight and power taken from the manufacturer's spec sheet (Absen lists power per m²;
+    /// converted per panel here). `verified: false` = weight or power estimated; shown as "check specs" in the app.
     public static let all: [PanelSpec] = [
         // Unilumin
         panel("Unilumin", "UPAD IV 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 70, kg: 6.3, w: (120, 40), verified: true),
         panel("Unilumin", "UPAD IV 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 70, kg: 6.3, w: (120, 40), verified: false),
-        // Absen Polaris
+        // Absen Polaris V10 (Absen spec sheets, V2021–2022)
         panel("Absen", "Polaris PL3.9 XL V10 (500×1000)", px: (128, 256), mm: (500, 1000), depth: 88, kg: 12.6, w: (270, 90), perPort: 20, verified: true),
         panel("Unilumin", "UPAD III 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 80, kg: 9.0, w: (120, 40), verified: false),
         panel("Absen", "Polaris PL2.9 XL V10 (500×1000)", px: (168, 336), mm: (500, 1000), depth: 88, kg: 12.6, w: (270, 90), verified: true),
-        panel("Absen", "Polaris PL3.9 V10 (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 7.3, w: (135, 45), verified: false),
-        panel("Absen", "Polaris PL2.9 V10 (500×500)", px: (168, 168), mm: (500, 500), depth: 88, kg: 7.3, w: (135, 45), verified: false),
-        panel("Absen", "Polaris PL2.5 Pro V10 (500×500)", px: (200, 200), mm: (500, 500), depth: 88, kg: 7.5, w: (180, 60), verified: false),
-        panel("Absen", "Polaris PL1.9 Pro V10 (500×500)", px: (256, 256), mm: (500, 500), depth: 88, kg: 7.5, w: (180, 60), verified: false),
-        panel("Absen", "Polaris PL3.9 Pro V10 outdoor (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 7.8, w: (230, 80), verified: false),
-        panel("Absen", "Polaris PL3.9 Pro XL V10 outdoor (500×1000)", px: (128, 256), mm: (500, 1000), depth: 88, kg: 13.7, w: (460, 160), verified: false),
-        panel("Absen", "Polaris PL4.8 Pro V10 outdoor (500×500)", px: (104, 104), mm: (500, 500), depth: 88, kg: 7.8, w: (230, 80), verified: false),
-        panel("Absen", "Polaris PL4.8 Pro XL V10 outdoor (500×1000)", px: (104, 208), mm: (500, 1000), depth: 88, kg: 13.7, w: (460, 160), verified: false),
-        // Absen A3 Pro
-        panel("Absen", "A3 Pro 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 80, kg: 9.2, w: (180, 60), verified: false),
-        // ROE Visual
-        panel("ROE", "Black Pearl BP2 V2 (500×500)", px: (176, 176), mm: (500, 500), depth: 77, kg: 9.35, w: (160, 80), verified: true),
-        panel("ROE", "Black Onyx BO3 (500×500)", px: (144, 144), mm: (500, 500), depth: 80, kg: 8.0, w: (180, 60), verified: false),
-        panel("ROE", "Carbon CB3 (600×1200)", px: (160, 320), mm: (600, 1200), depth: 90, kg: 13.0, w: (400, 135), verified: false),
-        panel("ROE", "Carbon CB5 (600×1200)", px: (104, 208), mm: (600, 1200), depth: 90, kg: 12.0, w: (400, 135), verified: false),
+        panel("Absen", "Polaris PL3.9 V10 (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 7.7, w: (135, 45), verified: true),
+        panel("Absen", "Polaris PL2.9 V10 (500×500)", px: (168, 168), mm: (500, 500), depth: 88, kg: 8.0, w: (135, 45), verified: true),
+        panel("Absen", "Polaris PL2.9 Lite V10 (500×500)", px: (168, 168), mm: (500, 500), depth: 87, kg: 7.6, w: (135, 45), verified: true),
+        panel("Absen", "Polaris PL2.5 Pro V10 (500×500)", px: (200, 200), mm: (500, 500), depth: 88, kg: 8.8, w: (170, 58), verified: true),
+        panel("Absen", "Polaris PL1.9 Pro V10 (500×500)", px: (256, 256), mm: (500, 500), depth: 88, kg: 9.0, w: (180, 60), verified: true),
+        panel("Absen", "Polaris PL3.9 Pro V10 outdoor (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 8.4, w: (170, 58), verified: true),
+        panel("Absen", "Polaris PL3.9 Pro XL V10 outdoor (500×1000)", px: (128, 256), mm: (500, 1000), depth: 88, kg: 13.7, w: (340, 115), verified: true),
+        panel("Absen", "Polaris PL4.8 Pro V10 outdoor (500×500)", px: (104, 104), mm: (500, 500), depth: 88, kg: 8.1, w: (180, 60), verified: true),
+        panel("Absen", "Polaris PL4.8 Pro XL V10 outdoor (500×1000)", px: (104, 208), mm: (500, 1000), depth: 88, kg: 13.7, w: (360, 120), verified: true),
+        // Absen A3 Pro (weight and max from the spec sheet; average power estimated)
+        panel("Absen", "A3 Pro 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 96, kg: 9.2, w: (180, 60), verified: false),
+        // ROE Visual (ROE spec sheets)
+        panel("ROE", "Black Pearl BP2 V2 (500×500)", px: (176, 176), mm: (500, 500), depth: 90, kg: 9.35, w: (160, 80), verified: true),
+        panel("ROE", "Carbon CB3 MKII (600×1200)", px: (160, 320), mm: (600, 1200), depth: 79, kg: 14.0, w: (600, 300), verified: true),
+        panel("ROE", "Carbon CB5 MKII (600×1200)", px: (104, 208), mm: (600, 1200), depth: 79, kg: 12.2, w: (480, 240), verified: true),
+        panel("ROE", "Carbon CB8 MKII (600×1200)", px: (72, 144), mm: (600, 1200), depth: 79, kg: 11.0, w: (530, 260), verified: true),
+        panel("ROE", "Black Onyx BO2 (500×500)", px: (176, 176), mm: (500, 500), depth: 90, kg: 9.35, w: (160, 80), verified: false),
+        panel("ROE", "Black Onyx BO3 (500×500)", px: (144, 144), mm: (500, 500), depth: 90, kg: 9.35, w: (170, 85), verified: false),
         panel("ROE", "Black Marble BM4 floor (500×500)", px: (104, 104), mm: (500, 500), depth: 90, kg: 11.0, w: (150, 50), verified: false),
         // THOR and Revelux: fill in from the manufacturer's sheet
         panel("THOR", "2.6 (500×500) — enter specs", px: (192, 192), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),

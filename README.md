@@ -16,7 +16,47 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
+<p align="center"><b>Version 1.1</b>: processor profiles, NovaPro UHD over fiber, backfeed labels, fers and Socapex. <a href="#whats-new-in-11">See what's new</a>.</p>
+
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
+
+## What's new in 1.1
+
+Version 1.1 is built from crew feedback: planning data runs and cable pull lists for NovaStar systems, and wiring power the way it's actually run.
+
+### Your own processors, and the full NovaPro UHD
+
+- **NovaPro UHD** is built in: 16 Gigabit outputs, 10.4 million pixels, and NovaStar's 320,000 px per port at 10- and 12-bit. Also new: VX400/600/1000/2000 Pro and VX16s.
+- **Processor profiles** work like panel types. Set the Ethernet port count (or distro trunks), total pixel capacity, pixels per port, max input and optical outputs, then share profiles as JSON with **Export ▸ Export / Import Processor Profiles**. No more fixed 8-port Custom processor.
+- **Per-mode port capacity**: add exact pixels-per-port for a frame rate, bit depth and receiving card. When the project matches, that figure is used as-is.
+
+![Processor profile with per-mode port capacity](docs/images/v11-processor-profile.png)
+
+### Fiber and Cat5e, counted separately
+
+Turn on **Fiber to CVT10** for a processor with optical outputs. OPT 1 carries Ethernet ports 1–8 and OPT 2 carries 9–16; **Run backup fiber** adds OPT 3 and 4 as their backups, not extra capacity. Each data run shows its converter and port, and the cable schedule, BOM and new **Cable Pull List (CSV)** list fiber main, fiber backup, Cat5e home runs and Cat5e backfeeds on their own lines.
+
+### Backfeed labels
+
+With **Redundant backfeed** on, every data run's last panel carries a dashed **BF** tag naming its backup port (1-P1 backfeeds from 1-P9). The tags appear on the 2D map, the data sheets, the run legend and the cable schedule.
+
+![Backfeed tags and CVT10 ports on a NovaPro UHD wall](docs/images/v11-backfeed-fiber.png)
+
+### 2-fers, 3-fers, 4-fers and Socapex
+
+- Pick a **Fer** for a whole wall, or right-click **one circuit** to fer just that one. Legs are labelled IL-C3a, IL-C3b, and the panel's power-link limit applies per chain.
+- Turn on **Socapex** in Project Settings to group each wall's circuits six to a multicable. Positions like **IL-S1 · 4** appear under each home run, and the BOM counts multicables, breakouts and fers.
+
+| | |
+|---|---|
+| ![A 2-fer on one circuit](docs/images/v11-fer-one-circuit.png) | ![Power sheet with 2-fer legs and Socapex positions](docs/images/v11-sheet-power-fers.png) |
+| **A fer on one circuit.** IR-C1 split into two chains. | **Power sheet.** Fered legs, phases and Soca positions. |
+| ![Cable schedule with fiber, Cat5e, backfeed, Socapex and power](docs/images/v11-sheet-cable-schedule.png) | ![Bill of materials with converters, fiber and fers](docs/images/v11-sheet-bom.png) |
+| **Cable schedule.** Every cable to pull, by medium. | **BOM.** Converters, fiber main/backup, Cat5e main/backfeed, Socapex, fers. |
+
+### A bigger, honest catalog
+
+Every Absen Polaris V10 pitch (1.9 to 4.8, standard, XL, Lite and outdoor Pro), ROE Carbon CB3/CB5/CB8 MKII and Black Pearl BP2 V2 now come straight from the manufacturers' spec sheets. Panels whose weight or power couldn't be confirmed (A3 Pro typical power, Black Onyx, Black Marble, UPAD III and IV 3.9, THOR placeholders) show **check specs** until you confirm them. UPAD IV 2.6 is corrected to 6.3 kg and 120 W.
 
 ## What it does
 
@@ -110,8 +150,16 @@ cd Packages/WallKit && swift test
 - The 3D view is hidden in this release.
 
 ## To be added based off of feedback
-- Being able to add 2-fers (and 3/4fers) to power runs and soca breakouts.
-- Backfeed labeling for data
+
+Done in 1.1:
+
+- ~~Being able to add 2-fers (and 3/4fers) to power runs and soca breakouts.~~ Fers on a whole wall or a single circuit, and Socapex multicables with 6-way breakouts.
+- ~~Backfeed labeling for data~~ BF tags on the last panel of each run, on maps, sheets and the cable schedule.
+- ~~Add the full NovaStar NovaPro UHD (16 Gigabit outputs, 10.4 million pixels).~~
+- ~~Create and import processor profiles like panel types, with settable port count, total pixel capacity and pixels per port, plus overrides per frame rate, bit depth and receiving card.~~
+- ~~Separate fiber runs from Cat5e runs: OPT 1 carries ports 1–8 and OPT 2 carries 9–16, with OPT 3–4 as backups. Show fiber to the CVT10 and Cat5e from the CVT10 to the wall, counting main and backup separately.~~
+
+Have a request? [Open an issue](../../issues).
 
 ## License
 

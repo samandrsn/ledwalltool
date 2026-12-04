@@ -194,7 +194,8 @@ public enum Schedules {
                 for soca in socas.sorted() {
                     let circuits = wr.powerRuns.filter { $0.soca?.hasPrefix(soca + " ") == true }.map(\.label)
                     out.append(CableLine(wall: w.name, run: soca, kind: .power, medium: .socapex, from: "Distro", to: "\(soca) breakout",
-                                         panels: 0, jumpers: 0, load: "", phase: "", note: circuits.joined(separator: ", ")))
+                                         panels: 0, jumpers: 0, load: "", phase: "",
+                                         note: circuits.count > 1 ? "\(circuits.first!) – \(circuits.last!)" : circuits.first ?? ""))
                 }
             }
             for r in wr.powerRuns {

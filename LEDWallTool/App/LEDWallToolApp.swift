@@ -253,6 +253,7 @@ extension ContentView {
         if d.bool(forKey: "showExport") { store.showExport = true }
         if let name = d.string(forKey: "wall"), let w = store.project.walls.first(where: { $0.name == name }) { store.focusWallID = w.id; selection = .wall(w.id) }
         if let name = d.string(forKey: "processor"), let pr = store.project.processors.first(where: { $0.name == name }) { selection = .processor(pr.id) }
+        if let name = d.string(forKey: "profile"), let pr = store.project.processorProfiles.first(where: { $0.spec.name == name }) { selection = .processorProfile(pr.id) }
         // Don't start with the cursor sitting in the first text field.
         DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
         if let s = d.string(forKey: "windowSize")?.split(separator: "x").compactMap({ Double($0) }), s.count == 2 {

@@ -68,6 +68,8 @@ In the Power layer's **Fer** menu, choose 2-fer, 3-fer or 4-fer to split each ci
 
 To put a fer on **one circuit only**, select it (click its chip in the bottom bar or a panel on it) and pick a fer in the toolbar menu named after that circuit, or right-click the chip and choose **Fer on IL-C3**. That circuit keeps its panels, split into that many chains from the fer; the rest are unchanged. Pick **Single chain** to remove it. This works for auto and custom wiring.
 
+![IMAG Left wired with 2-fers](images/v11-power-fers.png)
+
 Legs are labelled **IL-C3a**, **IL-C3b** and so on, drawn separately on the power map, listed as separate lines in the cable schedule, and the BOM counts the fers.
 
 ### Socapex
