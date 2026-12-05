@@ -28,7 +28,7 @@ Type in any panel from its spec sheet with **New Custom Panel…**, then **Save 
 
 ### Inputs, not just media servers
 
-**Media Servers** are now **Inputs**. Pick a type for each one: media server, computer, switcher or router, SDI source, or other. A laptop or an SDI feed starts as a single output with no mosaic to set up, and the drawings, checks and comp slices label SDI feeds as SDI 1, SDI 2. Older projects open with their media servers as before.
+**Media Servers** are now **Inputs**. Pick a type for each one: media server, computer, switcher or router, SDI source, or other. Only media servers get a mosaic desktop; a laptop, switcher or SDI feed starts as a single output and each of its outputs is its own signal, and the drawings, checks and comp slices label SDI feeds as SDI 1, SDI 2. Older projects open with their media servers as before.
 
 ### More panels and processors
 

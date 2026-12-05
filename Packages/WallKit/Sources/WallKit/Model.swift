@@ -475,6 +475,9 @@ public struct MediaServer: Codable, Identifiable, Hashable, Sendable {
     }
 
     public var inputKind: InputKind { kind ?? .mediaServer }
+    /// Only a media server with a pro GPU (Quadro / RTX Pro) spans its outputs as one mosaic desktop.
+    /// Every other input's outputs are separate signals.
+    public var usesMosaic: Bool { inputKind == .mediaServer && outputs.count > 1 }
     /// "Output 2", "SDI 2"…
     public func outputLabel(_ k: Int) -> String { "\(inputKind.outputNoun) \(k + 1)" }
 }

@@ -153,7 +153,7 @@ struct CompView: View {
                 TableColumn("Processor") { Text($0.processor) }
                 TableColumn("Input · Output") { s in Text(s.output.map { "\(s.server) · Out \($0)" } ?? "—") }
                 TableColumn("Output X, Y") { s in Text(verbatim: "\(s.outputX), \(s.outputY)").monospacedDigit() }
-                TableColumn("Desktop X, Y") { s in Text(verbatim: s.desktopX.map { "\($0), \(s.desktopY!)" } ?? "—").monospacedDigit() }
+                TableColumn("Desktop X, Y") { s in Text(verbatim: s.onMosaic ? s.desktopX.map { "\($0), \(s.desktopY!)" } ?? "—" : "—").monospacedDigit() }
             }
         }
         .frame(height: 190)
@@ -196,7 +196,7 @@ struct CompView: View {
         store.project = p
     }
 
-    /// Comp position = where the wall lands on the media server's mosaic desktop (first section).
+    /// Comp position = where the wall lands on its input: the mosaic desktop for a media server, otherwise outputs side by side (first section).
     private func matchOutputs(_ w: Wall) -> (Int, Int)? {
         Comp.slices(store.project, store.report).first { $0.wallID == w.id && $0.feed == 0 }.flatMap { s in s.desktopX.map { ($0, s.desktopY!) } }
     }
@@ -212,7 +212,7 @@ struct CompView: View {
         var rows = [["Slice", "Comp X", "Comp Y", "Width", "Height", "Processor", "Input", "Output", "Output X", "Output Y", "Desktop X", "Desktop Y"]]
         for s in Comp.slices(p, store.report) {
             rows.append([s.name, "\(s.compX)", "\(s.compY)", "\(s.w)", "\(s.h)", s.processor, s.server, s.output.map(String.init) ?? "",
-                         "\(s.outputX)", "\(s.outputY)", s.desktopX.map(String.init) ?? "", s.desktopY.map(String.init) ?? ""])
+                         "\(s.outputX)", "\(s.outputY)", s.onMosaic ? s.desktopX.map(String.init) ?? "" : "", s.onMosaic ? s.desktopY.map(String.init) ?? "" : ""])
         }
         let csv = rows.map { $0.map { "\"\($0.replacingOccurrences(of: "\"", with: "\"\""))\"" }.joined(separator: ",") }.joined(separator: "\n")
         Exporters.save(Data(csv.utf8), name: "\(p.name) — comp slices.csv", type: .commaSeparatedText)

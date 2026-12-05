@@ -50,7 +50,7 @@ struct ResourcesView: View {
                                                     }
                                                 }
                                             }
-                                            if srv.outputs.count > 1 {
+                                            if srv.usesMosaic {
                                                 Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)").font(.caption).foregroundStyle(.secondary)
                                             }
                                         }

@@ -34,6 +34,8 @@ public struct CompSlice: Hashable, Sendable {
     public var output: Int?
     /// Position on the media server's (mosaic) desktop, and on the single output.
     public var desktopX: Int?, desktopY: Int?
+    /// False when the input isn't a mosaic media server: desktop X/Y are then only a layout position.
+    public var onMosaic = true
     public var outputX: Int, outputY: Int
 }
 
@@ -111,7 +113,7 @@ public enum Comp {
                     compX: r.x + dx, compY: r.y + dy, w: f.cols.count * wr.spec.pxW, h: f.rows.count * wr.spec.pxH,
                     processor: proc?.name ?? "—", server: server?.name ?? "—", output: cell.map { $0.index + 1 },
                     desktopX: cell.map { $0.x + f.canvasX }, desktopY: cell.map { $0.y + f.canvasY },
-                    outputX: f.canvasX, outputY: f.canvasY))
+                    onMosaic: server?.usesMosaic ?? false, outputX: f.canvasX, outputY: f.canvasY))
             }
         }
         return out

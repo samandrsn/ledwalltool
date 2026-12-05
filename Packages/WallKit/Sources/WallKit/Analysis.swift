@@ -191,8 +191,10 @@ public enum Analysis {
         return max(1, n)
     }
 
+    /// Where each output sits: on the mosaic desktop for a media server, otherwise side by side
+    /// (separate signals; the positions only lay them out for the comp).
     public static func mosaic(_ server: MediaServer) -> [MosaicCell] {
-        let cols = max(1, server.mosaicCols)
+        let cols = server.usesMosaic ? max(1, server.mosaicCols) : max(1, server.outputs.count)
         var colW: [Int: Int] = [:], rowH: [Int: Int] = [:]
         for (k, o) in server.outputs.enumerated() {
             colW[k % cols] = max(colW[k % cols] ?? 0, o.w); rowH[k / cols] = max(rowH[k / cols] ?? 0, o.h)
@@ -387,7 +389,7 @@ public enum Analysis {
                 feeds[proc.sourceOutput, default: []].append(proc.id)
             }
             for (o, procs) in feeds where procs.count > 1 { add(.info, "\(server.name) \(server.outputLabel(o)) feeds \(procs.count) processors (needs a splitter/DA; identical canvas)") }
-            if server.outputs.count > server.mosaicCols * server.mosaicRows { add(.warning, "\(server.name): mosaic grid \(server.mosaicCols)×\(server.mosaicRows) is smaller than its \(server.outputs.count) outputs") }
+            if server.usesMosaic, server.outputs.count > server.mosaicCols * server.mosaicRows { add(.warning, "\(server.name): mosaic grid \(server.mosaicCols)×\(server.mosaicRows) is smaller than its \(server.outputs.count) outputs") }
             let cells = mosaic(server)
             rep.servers[server.id] = ServerReport(server: server, feeds: feeds, cells: cells,
                                                   canvasW: cells.map { $0.x + $0.w }.max() ?? 0, canvasH: cells.map { $0.y + $0.h }.max() ?? 0)

@@ -279,6 +279,17 @@ final class WallKitTests: XCTestCase {
         XCTAssertEqual(sdi.outputLabel(0), "SDI 1")
         XCTAssertEqual(MediaServer(name: "Laptop", kind: .computer).outputs.map(\.w), [1920])
 
+        // Only media servers run a mosaic: a two-output SDI source gets no mosaic warning and no desktop.
+        var two = MediaServer(name: "Router", kind: .sdi)
+        two.outputs.append(two.outputs[0]); two.mosaicCols = 1; two.mosaicRows = 1
+        XCTAssertFalse(two.usesMosaic)
+        XCTAssertEqual(Analysis.mosaic(two).map(\.x), [0, 1920])                 // side by side, not stacked
+        var q = LEDProject.starter(); q.servers = [two]
+        XCTAssertFalse(Analysis.analyze(q).issues.contains { $0.message.contains("mosaic") })
+        var ms = MediaServer(name: "MS", kind: .mediaServer); ms.mosaicCols = 1; ms.mosaicRows = 1
+        q.servers = [ms]
+        XCTAssertTrue(Analysis.analyze(q).issues.contains { $0.message.contains("mosaic") })
+
         // A one-output computer feeding a processor round-trips with its kind.
         p.servers = [MediaServer(name: "Laptop", kind: .computer)]
         p.processors[0].sourceID = p.servers[0].id

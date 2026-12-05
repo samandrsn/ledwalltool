@@ -74,7 +74,7 @@ The **Processor Map** shows one processor's input canvas at a time, with every w
 - **Auto-Pack** arranges everything on the canvas, largest first.
 - Zoom with the toolbar buttons or pinch. The fit button resets the view.
 - **Export PNG…** saves a native-resolution pixel map for content creators.
-- Below the canvas, a multi-output media server shows its mosaic and which processor each output feeds.
+- Below the canvas, a multi-output media server shows its mosaic desktop and which processor each output feeds.
 
 ## Inputs
 
@@ -88,7 +88,7 @@ An input is whatever sends video to a processor. Click **+** beside **Inputs** a
 | **SDI Source** | one 1080p59.94 SDI feed | A camera, converter or router feeding the processor over SDI |
 | **Other** | one 1920×1080 output | Anything else |
 
-Set each output's resolution and refresh rate. Mosaic columns and rows only appear once an input has more than one output. Each processor's **Input ▸ Fed from** picks the input and output that drive it. You can change an input's type later without losing its outputs.
+Set each output's resolution and refresh rate. Mosaic columns and rows only apply to a **Media Server** with more than one output, since only a pro GPU (Quadro / RTX Pro) spans its outputs as one mosaic desktop. Every other input's outputs are separate signals. Each processor's **Input ▸ Fed from** picks the input and output that drive it. You can change an input's type later without losing its outputs.
 
 ## Resources
 

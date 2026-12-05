@@ -679,12 +679,13 @@ struct ServerInspector: View {
                     while server.outputs.count < n { server.outputs.append(server.outputs.last ?? VideoOutput()) }
                     server.outputs = Array(server.outputs.prefix(n))
                 }), range: 1...16, stepper: true)
-                if server.outputs.count > 1 {
+                if server.usesMosaic {
                     IntField(label: "Mosaic columns", value: $server.mosaicCols, range: 1...16, stepper: true)
                     IntField(label: "Mosaic rows", value: $server.mosaicRows, range: 1...16, stepper: true)
                 }
             } header: { Text("Input") } footer: {
-                if server.outputs.count > 1, let r { Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)") }
+                if server.usesMosaic, let r { Text(verbatim: "Mosaic desktop \(r.canvasW)×\(r.canvasH)") }
+                else if server.outputs.count > 1 { Text("Each output is a separate signal. Only a media server with a pro GPU (Quadro / RTX Pro) spans its outputs as one mosaic desktop.") }
                 else { Text("Anything that sends video to a processor: a media server, a laptop or playback computer, a switcher, or an SDI feed.") }
             }
             ForEach(server.outputs.indices, id: \.self) { k in
