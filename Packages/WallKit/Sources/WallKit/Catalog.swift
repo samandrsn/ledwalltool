@@ -32,20 +32,20 @@ extension PanelSpec {
 
 public enum PanelLibrary {
     private static func panel(_ mfr: String, _ name: String, px: (Int, Int), mm: (Double, Double), depth: Double, kg: Double,
-                              w: (Double, Double), perPort: Int = 0, perLink: Int = 0, verified: Bool) -> PanelSpec {
+                              w: (Double, Double), perPort: Int = 0, perLink: Int = 0, verified: Bool?) -> PanelSpec {
         PanelSpec(mfr: mfr, name: name, pxW: px.0, pxH: px.1, mmW: mm.0, mmH: mm.1, mmD: depth, kg: kg, wMax: w.0, wAvg: w.1,
                   maxPerPort: perPort, maxPerPowerLink: perLink, verified: verified)
     }
 
     /// `verified: true` = pixels, weight and power taken from the manufacturer's spec sheet (Absen lists power per m²;
-    /// converted per panel here). `verified: false` = weight or power estimated; shown as "check specs" in the app.
+    /// converted per panel here). `verified: false` = power estimated (not published); shown as "power estimated" in the app.
     public static let all: [PanelSpec] = [
         // Unilumin
         panel("Unilumin", "UPAD IV 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 70, kg: 6.3, w: (120, 40), verified: true),
-        panel("Unilumin", "UPAD IV 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 70, kg: 6.3, w: (120, 40), verified: false),
+        panel("Unilumin", "UPAD IV 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 70.1, kg: 6.3, w: (120, 40), verified: true),
         // Absen Polaris V10 (Absen spec sheets, V2021–2022)
         panel("Absen", "Polaris PL3.9 XL V10 (500×1000)", px: (128, 256), mm: (500, 1000), depth: 88, kg: 12.6, w: (270, 90), perPort: 20, verified: true),
-        panel("Unilumin", "UPAD III 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 80, kg: 9.0, w: (120, 40), verified: false),
+        panel("Unilumin", "UPAD III 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 86, kg: 9.0, w: (120, 40), verified: true),
         panel("Absen", "Polaris PL2.9 XL V10 (500×1000)", px: (168, 336), mm: (500, 1000), depth: 88, kg: 12.6, w: (270, 90), verified: true),
         panel("Absen", "Polaris PL3.9 V10 (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 7.7, w: (135, 45), verified: true),
         panel("Absen", "Polaris PL2.9 V10 (500×500)", px: (168, 168), mm: (500, 500), depth: 88, kg: 8.0, w: (135, 45), verified: true),
@@ -57,22 +57,40 @@ public enum PanelLibrary {
         panel("Absen", "Polaris PL4.8 Pro V10 outdoor (500×500)", px: (104, 104), mm: (500, 500), depth: 88, kg: 8.1, w: (180, 60), verified: true),
         panel("Absen", "Polaris PL4.8 Pro XL V10 outdoor (500×1000)", px: (104, 208), mm: (500, 1000), depth: 88, kg: 13.7, w: (360, 120), verified: true),
         // Absen A3 Pro (weight and max from the spec sheet; average power estimated)
-        panel("Absen", "A3 Pro 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 96, kg: 9.2, w: (180, 60), verified: false),
+        panel("Absen", "A3 Pro 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 96, kg: 9.2, w: (135, 45), verified: true),
         // ROE Visual (ROE spec sheets)
         panel("ROE", "Black Pearl BP2 V2 (500×500)", px: (176, 176), mm: (500, 500), depth: 90, kg: 9.35, w: (160, 80), verified: true),
         panel("ROE", "Carbon CB3 MKII (600×1200)", px: (160, 320), mm: (600, 1200), depth: 79, kg: 14.0, w: (600, 300), verified: true),
         panel("ROE", "Carbon CB5 MKII (600×1200)", px: (104, 208), mm: (600, 1200), depth: 79, kg: 12.2, w: (480, 240), verified: true),
         panel("ROE", "Carbon CB8 MKII (600×1200)", px: (72, 144), mm: (600, 1200), depth: 79, kg: 11.0, w: (530, 260), verified: true),
-        panel("ROE", "Black Onyx BO2 (500×500)", px: (176, 176), mm: (500, 500), depth: 90, kg: 9.35, w: (160, 80), verified: false),
-        panel("ROE", "Black Onyx BO3 (500×500)", px: (144, 144), mm: (500, 500), depth: 90, kg: 9.35, w: (170, 85), verified: false),
-        panel("ROE", "Black Marble BM4 floor (500×500)", px: (104, 104), mm: (500, 500), depth: 90, kg: 11.0, w: (150, 50), verified: false),
-        // THOR and Revelux: fill in from the manufacturer's sheet
-        panel("THOR", "2.6 (500×500) — enter specs", px: (192, 192), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
-        panel("THOR", "3.9 (500×500) — enter specs", px: (128, 128), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
-        panel("Revelux", "2.6 (500×500) — enter specs", px: (192, 192), mm: (500, 500), depth: 80, kg: 7.5, w: (170, 60), verified: false),
-        panel("Revelux", "3.9 (500×1000) — enter specs", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.0, w: (300, 100), verified: false),
-        // Artfox (artfox.net Flex Pro / Smart Pro spec sheets: pixels, size and weight; no power or depth published,
-        // so power and depth are estimates and the panels show "check specs")
+        panel("ROE", "Black Onyx BO2 (500×500)", px: (176, 176), mm: (500, 500), depth: 90, kg: 9.35, w: (160, 80), verified: true),
+        panel("ROE", "Black Onyx BO3 (500×500)", px: (144, 144), mm: (500, 500), depth: 90, kg: 9.35, w: (170, 85), verified: true),
+        panel("ROE", "Black Marble BM4 floor, matte (609.6×609.6)", px: (128, 128), mm: (609.6, 609.6), depth: 130, kg: 16.0, w: (280, 140), verified: true),
+        panel("ROE", "Black Marble BM4 floor, glass (609.6×609.6)", px: (128, 128), mm: (609.6, 609.6), depth: 130, kg: 21.65, w: (280, 140), verified: true),
+        // THOR AV (thorav.us spec sheets)
+        panel("THOR", "Element 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 88, kg: 8.1, w: (110, 75), verified: true),
+        panel("THOR", "Element 2.6 (500×1000)", px: (192, 384), mm: (500, 1000), depth: 88, kg: 11.9, w: (225, 100), verified: true),
+        panel("THOR", "Element 3.1 (500×500)", px: (160, 160), mm: (500, 500), depth: 88, kg: 8.1, w: (110, 75), verified: true),
+        panel("THOR", "Element 3.1 (500×1000)", px: (160, 320), mm: (500, 1000), depth: 88, kg: 11.9, w: (225, 100), verified: true),
+        panel("THOR", "Terra 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 88, kg: 8, w: (110, 75), verified: true),
+        panel("THOR", "Terra 2.6 (500×1000)", px: (192, 384), mm: (500, 1000), depth: 88, kg: 12, w: (225, 100), verified: true),
+        panel("THOR", "Terra 3.1 (500×500)", px: (160, 160), mm: (500, 500), depth: 88, kg: 8, w: (110, 75), verified: true),
+        panel("THOR", "Terra 3.1 (500×1000)", px: (160, 320), mm: (500, 1000), depth: 88, kg: 12, w: (225, 100), verified: true),
+        panel("THOR", "Slate 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 88, kg: 10.5, w: (170, 80), verified: true),
+        // ReveLux (revelux.com Marvel / Starlight / Cinepaper spec sheets; Cinepaper power is per m², converted per panel)
+        panel("Revelux", "Marvel MV2650 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 85, kg: 6.5, w: (130, 46), verified: true),
+        panel("Revelux", "Marvel MV2950 2.9 (500×500)", px: (168, 168), mm: (500, 500), depth: 85, kg: 6.5, w: (130, 46), verified: true),
+        panel("Revelux", "Marvel MV3950 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 85, kg: 6.5, w: (130, 46), verified: true),
+        panel("Revelux", "Marvel MV2600 2.6 (500×1000)", px: (192, 384), mm: (500, 1000), depth: 85, kg: 12.4, w: (260, 91), verified: true),
+        panel("Revelux", "Marvel MV2900 2.9 (500×1000)", px: (168, 336), mm: (500, 1000), depth: 85, kg: 12.4, w: (260, 91), verified: true),
+        panel("Revelux", "Marvel MV3900 3.9 (500×1000)", px: (128, 256), mm: (500, 1000), depth: 85, kg: 12.4, w: (260, 91), verified: true),
+        panel("Revelux", "Starlight SL2650 2.6 (500×500)", px: (192, 192), mm: (500, 500), depth: 50, kg: 5.6, w: (130, 46), verified: true),
+        panel("Revelux", "Starlight SL2950 2.9 (500×500)", px: (168, 168), mm: (500, 500), depth: 50, kg: 5.6, w: (150, 50), verified: true),
+        panel("Revelux", "Starlight SL3950 3.9 (500×500)", px: (128, 128), mm: (500, 500), depth: 50, kg: 5.6, w: (130, 46), verified: true),
+        panel("Revelux", "Cinepaper CP2675 2.6 (750×281)", px: (288, 108), mm: (750, 281), depth: 38, kg: 5.925, w: (101, 35), verified: true),
+        panel("Revelux", "Cinepaper CP3925 3.9 (1250×281)", px: (320, 72), mm: (1250, 281), depth: 38, kg: 9.875, w: (169, 59), verified: true),
+        // Artfox (artfox.net Flex Pro / Smart Pro spec sheets and brochure V30: pixels, size and weight. Artfox publishes
+        // no power or depth for these lines anywhere, so watts and depth are estimates and show "power estimated")
         panel("Artfox", "Flex Pro P2.9L (500×1000)", px: (168, 336), mm: (500, 1000), depth: 85, kg: 13.8, w: (280, 95), verified: false),
         panel("Artfox", "Flex Pro P3.9L (500×1000)", px: (128, 256), mm: (500, 1000), depth: 85, kg: 13.8, w: (270, 90), verified: false),
         panel("Artfox", "Flex Pro P2.6L (500×1000)", px: (192, 384), mm: (500, 1000), depth: 85, kg: 13.8, w: (280, 95), verified: false),
@@ -97,8 +115,8 @@ public enum PanelLibrary {
         panel("Imagine Screens", "Variant HD4k 3.75 (600×675)", px: (160, 180), mm: (600, 675), depth: 60, kg: 10, w: (150, 75), verified: true),
         panel("Imagine Screens", "Variant HD4k 2.5 (600×675)", px: (240, 270), mm: (600, 675), depth: 60, kg: 10, w: (150, 75), verified: true),
         // Generic
-        panel("Generic", "2.6 mm (500×500)", px: (192, 192), mm: (500, 500), depth: 80, kg: 8, w: (180, 60), verified: false),
-        panel("Generic", "3.9 mm (500×500)", px: (128, 128), mm: (500, 500), depth: 80, kg: 8, w: (160, 55), verified: false),
+        panel("Generic", "2.6 mm (500×500), typical", px: (192, 192), mm: (500, 500), depth: 80, kg: 8, w: (180, 60), verified: nil),
+        panel("Generic", "3.9 mm (500×500), typical", px: (128, 128), mm: (500, 500), depth: 80, kg: 8, w: (160, 55), verified: nil),
     ]
 
     public static func named(_ prefix: String) -> PanelSpec { all.first { "\($0.mfr) \($0.name)".hasPrefix(prefix) } ?? all[0] }
@@ -197,6 +215,7 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
     case novaVX4S, novaVX6S, novaVX400Pro, novaVX600Pro, novaVX1000Pro, novaVX2000Pro, novaVX16s
     case novaUHD, novaUHDJr, novaMX20, novaMX30, novaMX40Pro
     case clX2, clX4e, clX8m, clX16, clZ6ProG2
+    case afVWiFi240s, afVP64K, afVP104K
     case custom
 
     public var id: String { rawValue }
@@ -229,6 +248,11 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
         case .clX16: return .init(vendor: "Colorlight", name: "X16", maxInputW: 8192, maxInputH: 8192, maxPixels: 8_880_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true)
         case .clZ6ProG2: return .init(vendor: "Colorlight", name: "Z6 PRO-G2", maxInputW: 8192, maxInputH: 8192, maxPixels: 8_800_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true,
                                       opticalPorts: 2, portsPerOptical: 8, opticalBackups: 2, converterName: "fiber converter")
+        // Artfox (Artfox brochure V30): port counts and totals as published; 650,000 px per port like the Novastar
+        // senders they're built on. The V-WiFi240s has its sending card inside and takes HD inputs.
+        case .afVWiFi240s: return .init(vendor: "Artfox", name: "V-WiFi240s", maxInputW: 1920, maxInputH: 1200, maxPixels: 2_300_000, directPorts: 4, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .afVP64K: return .init(vendor: "Artfox", name: "VP6-4K", maxInputW: 4096, maxInputH: 2160, maxPixels: 3_900_000, directPorts: 6, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        case .afVP104K: return .init(vendor: "Artfox", name: "VP10-4K", maxInputW: 4096, maxInputH: 2160, maxPixels: 6_500_000, directPorts: 10, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .custom: return .init(vendor: "Custom", name: "Custom processor", maxInputW: 3840, maxInputH: 2160, maxPixels: 8_294_400, directPorts: 8, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: false)
         }
     }

@@ -11,6 +11,7 @@ Processors are numbered **1, 2, 3…**. Distribution units are lettered per proc
 | Brompton | Tessera SX40 with XD distros, S8, S4 |
 | Novastar | VX4S, VX6s, VX400 Pro, VX600 Pro, VX1000 Pro, VX2000 Pro, VX16s, NovaPro UHD, NovaPro UHD Jr, COEX MX20, MX30, MX40 Pro |
 | Colorlight | X2, X4e, X8m, X16, Z6 PRO-G2 (fiber, 2 main + 2 backup) |
+| Artfox | V-WiFi240s (4 ports, sending card built in), VP6-4K, VP10-4K |
 | Your own | Any processor, as a processor profile |
 
 Colorlight figures use 655,360 px per Gigabit port at 60 Hz, 8-bit. The Z6 PRO-G2's 8.8 million pixel total is from Colorlight's site; the X-series totals come from distributor spec tables, so check them against your unit's spec sheet or make a processor profile with the exact numbers.

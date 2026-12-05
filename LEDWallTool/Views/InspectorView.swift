@@ -550,7 +550,7 @@ struct PanelLibraryMenu: View {
         let groups = Dictionary(grouping: PanelLibrary.all, by: \.mfr)
         ForEach(groups.keys.sorted(), id: \.self) { mfr in
             Menu(mfr) {
-                ForEach(groups[mfr]!, id: \.name) { s in Button(s.needsCheck ? "\(s.name) — check specs" : s.name) { pick(s) } }
+                ForEach(groups[mfr]!, id: \.name) { s in Button(s.needsCheck ? "\(s.name) — power estimated" : s.name) { pick(s) } }
             }
         }
     }
@@ -724,9 +724,9 @@ struct PanelTypeInspector: View {
             MyPanelsSection(spec: type.spec)
             if type.spec.needsCheck {
                 Section {
-                    Label("Weight and power are catalog estimates. Check them against the manufacturer's spec sheet before planning power.", systemImage: "exclamationmark.triangle.fill")
+                    Label("The manufacturer doesn't publish power for this panel, so max and typical watts are estimates. Enter the figures from your supplier or a measured panel, then mark it checked.", systemImage: "bolt.trianglebadge.exclamationmark.fill")
                         .foregroundStyle(.orange)
-                    Button("Mark as Checked") { type.spec.verified = true }
+                    Button("Mark Power as Checked") { type.spec.verified = true }
                 }
             }
             Section("Pixels & Size") {

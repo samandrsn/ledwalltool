@@ -32,9 +32,11 @@ Type in any panel from its spec sheet with **New Custom Panel…**, then **Save 
 
 ### More panels and processors
 
-- **Artfox** Flex Pro (P1.9 to P3.9, 500×500 and 500×1000 "L") and Smart Pro. Artfox doesn't publish power figures, so these show **check specs** until you enter the numbers from your own units.
+- **THOR** Element, Terra (2.6 and 3.1, both cabinet sizes) and Slate 3.9, and **ReveLux** Marvel, Starlight and Cinepaper, all from the manufacturers' spec sheets. They replace the old placeholders.
+- **Artfox** Flex Pro (P1.9 to P3.9, 500×500 and 500×1000 "L") and Smart Pro panels, plus the **V-WiFi240s**, VP6-4K and VP10-4K processors. Artfox publishes no power figures for its rental panels, so those watts are estimates and the panels say **power estimated** until you enter your own.
 - **Imagine Screens** Variant (2.5, 2.9, 3.9), Studio HD4k and Variant HD4k.
 - **Colorlight** X2, X4e, X8m, X16 and Z6 PRO-G2 with fiber main and backup.
+- Every other panel is now checked against a spec sheet: ROE Black Onyx BO2/BO3, Black Marble BM4 (corrected to its real 609.6 mm tile, 128×128, 280 W), Absen A3 Pro (135/45 W), Unilumin UPAD III 2.6 and UPAD IV 3.9.
 
 ## What's new in 1.1
 
@@ -79,7 +81,7 @@ Every Absen Polaris V10 pitch (1.9 to 4.8, standard, XL, Lite and outdoor Pro), 
 LED Wall Tool turns a set of walls, processors and inputs into the paperwork a crew needs on show day: data maps, power maps, build sheets, pixel maps and a content comp. It also checks that nothing is over capacity before you get there.
 
 - **Many walls, many processors.** Lay out IMAG, center walls, headers and wings. Use as many processors as you need, named the way crews say them: processor **1**, distros **1A** and **1B**, port **1A-3**.
-- **Brompton, Novastar and Colorlight built in.** Tessera SX40 with XD, S8 and S4; Novastar VX4S, VX6s, VX Pro series, VX16s, NovaPro UHD and UHD Jr, and COEX MX20/30/40 Pro; Colorlight X2, X4e, X8m, X16 and Z6 PRO-G2. Panel library covers Unilumin UPAD, Absen Polaris (every pitch) and A3 Pro, Artfox Flex Pro and Smart Pro, Imagine Screens, ROE, THOR and Revelux, plus your own saved panels.
+- **Brompton, Novastar and Colorlight built in.** Tessera SX40 with XD, S8 and S4; Novastar VX4S, VX6s, VX Pro series, VX16s, NovaPro UHD and UHD Jr, and COEX MX20/30/40 Pro; Colorlight X2, X4e, X8m, X16 and Z6 PRO-G2; Artfox V-WiFi240s, VP6-4K and VP10-4K. Panel library covers Unilumin UPAD, Absen Polaris (every pitch) and A3 Pro, Artfox Flex Pro and Smart Pro, Imagine Screens, ROE, THOR Element/Terra/Slate and ReveLux Marvel/Starlight/Cinepaper, plus your own saved panels.
 - **Your own processors.** Build processor profiles with your own port count, pixel capacity and per-mode port capacity, and share them as JSON like panel types.
 - **Fiber and Cat5e.** Run fiber from optical outputs to converters such as the CVT10, with main and backup fiber counted separately from Cat5e home runs and backfeeds.
 - **Auto wiring, or wire it yourself.** Data and power runs are recommended automatically (N, S/zig-zag, Z, straight, U, C, center-out). Switch any wall to custom and drag runs by hand.
@@ -162,7 +164,7 @@ cd Packages/WallKit && swift test
 
 ## Known limits
 
-- Catalog figures are typical published specs. Panels whose weight or power couldn't be confirmed from a spec sheet are marked **check specs** in the app until you edit them. THOR and Revelux entries are placeholders to fill in. Check panels and processors against current manufacturer data before a show.
+- Catalog figures are typical published specs. The only estimates left are Artfox panel watts, which Artfox doesn't publish; those panels say **power estimated** until you edit them. Check panels and processors against current manufacturer data before a show.
 - The 3D view is hidden in this release.
 
 ## To be added based off of feedback
@@ -171,7 +173,8 @@ Done in 1.2:
 
 - ~~Let me add my own panels.~~ New Custom Panel, and a My Panels library shared across projects.
 - ~~Media servers should be inputs: SDI, or a computer with one output.~~
-- ~~Artfox, Imagine Screens panels and Colorlight processing.~~
+- ~~Artfox Flex Pro P2.9L and V-WiFi240s (a 4-port processor), more Artfox lines, Imagine Screens panels and Colorlight processing.~~
+- ~~Real specs instead of "check specs" placeholders.~~ Everything but Artfox panel power now comes from a spec sheet.
 
 Done in 1.1:
 
