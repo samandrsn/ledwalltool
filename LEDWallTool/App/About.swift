@@ -139,12 +139,25 @@ final class UpdateChecker: ObservableObject {
 
     private struct Release { let tag: String; let url: URL }
 
+    /// Anonymous, unauthenticated request: no cookies, no cache, no stored credentials. GitHub only sees an
+    /// ordinary request for the public release list, with the app version in the User-Agent.
+    private static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.httpCookieAcceptPolicy = .never
+        c.httpShouldSetCookies = false
+        c.httpCookieStorage = nil
+        c.urlCredentialStorage = nil
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: c)
+    }()
+
     private static func latestRelease() async throws -> Release {
         var req = URLRequest(url: URL(string: "https://api.github.com/repos/\(AppInfo.repo)/releases/latest")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("LEDWallTool/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 15
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await session.data(for: req)
         guard (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tag = json["tag_name"] as? String else { throw URLError(.badServerResponse) }

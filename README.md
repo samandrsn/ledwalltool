@@ -32,7 +32,7 @@ Type in any panel from its spec sheet with **New Custom Panel…**, then **Save 
 
 ### About, updates and disclaimer
 
-**LED Wall Tool ▸ Check for Updates…** looks for a newer release on GitHub, and the app checks quietly once a day at launch. The About window shows the version and the disclaimer, which also appears once on first launch.
+**LED Wall Tool ▸ Check for Updates…** looks for a newer release on GitHub, and the app checks quietly once a day at launch. The check is an anonymous request to GitHub's public releases API: no account, token or cookies, and nothing about you or your projects is sent. The About window shows the version and the disclaimer, which also appears once on first launch.
 
 ### More panels and processors
 
