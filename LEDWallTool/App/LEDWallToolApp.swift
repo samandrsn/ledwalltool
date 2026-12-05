@@ -14,6 +14,7 @@ struct LEDWallToolApp: App {
         }
         .defaultSize(width: 1520, height: 940)
         .commands {
+            AppInfoCommands()
             CommandGroup(replacing: .appSettings) {
                 Button("Project Settings…") { NotificationCenter.default.post(name: .showProjectSettings, object: nil) }
                     .keyboardShortcut(",", modifiers: .command)
@@ -50,6 +51,10 @@ struct LEDWallToolApp: App {
                 Button("Import Processor Profiles…") { Exporters.importProcessorProfiles(store) }
             }
         }
+
+        Window("About LED Wall Tool", id: "about") { AboutView() }
+            .windowResizability(.contentSize)
+            .windowStyle(.hiddenTitleBar)
     }
 }
 
@@ -78,6 +83,9 @@ struct ContentView: View {
     @State private var selection: Selection? = .project
     @State private var workspace: Workspace = .map
     @State private var showInspector = true
+    /// First launch (or new disclaimer wording): show the disclaimer. Skipped in the `-demo` screenshot mode.
+    @State private var needsDisclaimer = !UserDefaults.standard.bool(forKey: "demo")
+        && UserDefaults.standard.integer(forKey: "acceptedDisclaimer") < AppInfo.disclaimerVersion
 
     var body: some View {
         NavigationSplitView {
@@ -141,7 +149,14 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .showProjectSettings)) { _ in selection = .project; showInspector = true }
         .onAppear(perform: applyLaunchArguments)
+        .onAppear { UpdateChecker.shared.checkIfDue() }
         .sheet(isPresented: $store.showExport) { ExportView().environmentObject(store) }
+        .sheet(isPresented: $needsDisclaimer) {
+            DisclaimerSheet {
+                UserDefaults.standard.set(AppInfo.disclaimerVersion, forKey: "acceptedDisclaimer")
+                needsDisclaimer = false
+            }
+        }
     }
 }
 

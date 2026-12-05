@@ -304,7 +304,7 @@ enum Drawings {
         // Notes fill the remaining space
         if bottom - y > 30 * k {
             label("NOTES", y + 10 * k)
-            s.textBox(page.notes.isEmpty ? "—" : page.notes, CGRect(x: tb.minX + pad, y: y + 15 * k, width: tw - pad * 2, height: bottom - y - 20 * k), 7.5 * k)
+            s.textBox((page.notes.isEmpty ? "" : page.notes + "\n\n") + "For planning only. Verify power, data, weights and rigging against manufacturer data and on site before use.", CGRect(x: tb.minX + pad, y: y + 15 * k, width: tw - pad * 2, height: bottom - y - 20 * k), 7.5 * k)
         }
 
         return CGRect(x: inner.minX + 14 * k, y: inner.minY + 14 * k, width: inner.width - tw - 28 * k, height: inner.height - 28 * k)

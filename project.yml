@@ -28,6 +28,7 @@ targets:
       path: LEDWallTool/Resources/Info.plist
       properties:
         CFBundleDisplayName: LED Wall Tool
+        CFBundleName: LED Wall Tool
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSMinimumSystemVersion: "14.0"

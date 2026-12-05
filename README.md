@@ -30,6 +30,10 @@ Type in any panel from its spec sheet with **New Custom Panel…**, then **Save 
 
 **Media Servers** are now **Inputs**. Pick a type for each one: media server, computer, switcher or router, SDI source, or other. Only media servers get a mosaic desktop; a laptop, switcher or SDI feed starts as a single output and each of its outputs is its own signal, and the drawings, checks and comp slices label SDI feeds as SDI 1, SDI 2. Older projects open with their media servers as before.
 
+### About, updates and disclaimer
+
+**LED Wall Tool ▸ Check for Updates…** looks for a newer release on GitHub, and the app checks quietly once a day at launch. The About window shows the version and the disclaimer, which also appears once on first launch.
+
 ### More panels and processors
 
 - **THOR** Element, Terra (2.6 and 3.1, both cabinet sizes) and Slate 3.9, and **ReveLux** Marvel, Starlight and Cinepaper, all from the manufacturers' spec sheets. They replace the old placeholders.
@@ -185,6 +189,10 @@ Done in 1.1:
 - ~~Separate fiber runs from Cat5e runs: OPT 1 carries ports 1–8 and OPT 2 carries 9–16, with OPT 3–4 as backups. Show fiber to the CVT10 and Cat5e from the CVT10 to the wall, counting main and backup separately.~~
 
 Have a request? [Open an issue](../../issues).
+
+## Disclaimer
+
+LED Wall Tool is a planning aid. Its figures come from manufacturer specs and the values you enter, and can be wrong, so check every result and have qualified people verify power, rigging and data before a show. It's provided "as is", and the authors aren't liable for any loss from using it, including lost wages, time, revenue or equipment. Read the full [disclaimer](DISCLAIMER.md).
 
 ## License
 

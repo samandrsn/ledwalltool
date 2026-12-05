@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		09531FBEDB48BFFE189F12E0 /* About.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72BCE4F646DC9932F2114454 /* About.swift */; };
 		1053ECC14CBACD04AEF4066A /* SceneWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078450A74533D2CF51DB2D8A /* SceneWorkspace.swift */; };
 		3D7C0C30B4A425C59585702F /* CompView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73A5B00E7CCD2165DDE28370 /* CompView.swift */; };
 		4319BE695FE069E7A770B3A5 /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 409F5DB7FC576D636E31F89A /* InspectorView.swift */; };
@@ -34,6 +35,7 @@
 		4585B9900BDA04285AE3F336 /* LEDWallTool.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDWallTool.entitlements; sourceTree = "<group>"; };
 		50029BDFAF66E90615601E1E /* Format.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Format.swift; sourceTree = "<group>"; };
 		69605DE6021EE51851C978DD /* ProjectStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectStore.swift; sourceTree = "<group>"; };
+		72BCE4F646DC9932F2114454 /* About.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = About.swift; sourceTree = "<group>"; };
 		733402FE6E0D6D7BAAA354A9 /* WallKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WallKit; path = Packages/WallKit; sourceTree = SOURCE_ROOT; };
 		73A5B00E7CCD2165DDE28370 /* CompView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompView.swift; sourceTree = "<group>"; };
 		889C85C597CDF94E6584DE8E /* PixelMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelMapView.swift; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 		5342FE4F78EC3DB5E2D809E8 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				72BCE4F646DC9932F2114454 /* About.swift */,
 				1D76B7C12547AF4A133CFC5A /* Drawings.swift */,
 				9981DEF544A0BDF853878BF1 /* Exporters.swift */,
 				50029BDFAF66E90615601E1E /* Format.swift */,
@@ -211,6 +214,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				09531FBEDB48BFFE189F12E0 /* About.swift in Sources */,
 				3D7C0C30B4A425C59585702F /* CompView.swift in Sources */,
 				B473362C490B96CFFC0BADA6 /* Drawings.swift in Sources */,
 				D14AB0A27F25D27E90F3A04B /* ExportView.swift in Sources */,
