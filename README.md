@@ -173,6 +173,11 @@ cd Packages/WallKit && swift test
 
 ## To be added based off of feedback
 
+- Try to find a way to export novalct config files, and/or brompton projects?
+- Be able to export labels in sheets for printing on cable labels. Like common Avery sizes.
+- Ability to place distros on the diagrams themselves (maybe tie into hidden 3d view right now?)
+- Finish baking 3D view.
+
 Done in 1.2:
 
 - ~~Let me add my own panels.~~ New Custom Panel, and a My Panels library shared across projects.
