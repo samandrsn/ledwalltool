@@ -185,6 +185,8 @@ public struct Wall: Codable, Identifiable, Hashable, Sendable {
     /// Short code for circuit labels; empty = derived from the name.
     public var code = ""
     public var colorHex: String
+    /// Second screen color, for big shows that run out of single colors (labels band the two).
+    public var colorHex2: String?
     public var panelTypeID: UUID?
     public var cols: Int { didSet { fitAngles() } }
     public var rows: Int { didSet { fitAngles() } }
@@ -506,7 +508,19 @@ public struct ProjectSettings: Codable, Hashable, Sendable {
     public var units = UnitSystem.imperial
     /// Circuits arrive on Socapex multicables with 6-circuit breakouts.
     public var socapex: Bool?
+    /// Cable lengths: nil or true = estimate from equipment positions (overridable per cable); false = no lengths.
+    public var cableLengths: Bool?
+    /// Extra length added to every estimate, percent. nil = 10.
+    public var cableSlackPercent: Double?
+    /// Service loop at each end, meters. nil = 1.
+    public var cableServiceLoop: Double?
+    /// Stock lengths to round up to, in display units (feet or meters), by medium name. Missing = built-in list.
+    public var cableStock: [String: [Double]]?
     public init() {}
+
+    public var lengthsOn: Bool { cableLengths ?? true }
+    public var slackPercent: Double { cableSlackPercent ?? 10 }
+    public var serviceLoop: Double { cableServiceLoop ?? 1 }
 }
 
 public struct RoomModelRef: Codable, Hashable, Sendable {
@@ -536,11 +550,20 @@ public struct LEDProject: Codable, Hashable, Sendable {
     public var titleBlock = TitleBlock()
     public var drawing = DrawingOptions()
     public var comp = CompSettings()
+    /// Gear placed in the set (processors, distros, converters, power distros). Unplaced gear uses default positions.
+    public var equipment: [Equipment] = []
+    /// Cable lengths typed in by hand, meters, by `CableLine.key`.
+    public var cableOverrides: [String: Double] = [:]
+    /// Label templates saved with the project.
+    public var labelTemplates: [LabelTemplate] = []
+    /// Company logo (PNG) for labels; templates print the company name when there's none.
+    public var labelLogo: Data?
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case name, client, venue, designer, settings, panelTypes, walls, processors, servers, processorProfiles, room, titleBlock, drawing, comp
+        case equipment, cableOverrides, labelTemplates, labelLogo
     }
 
     // Tolerant decoding so older project files keep opening as fields are added.
@@ -560,6 +583,10 @@ public struct LEDProject: Codable, Hashable, Sendable {
         titleBlock = try c.decodeIfPresent(TitleBlock.self, forKey: .titleBlock) ?? TitleBlock()
         drawing = try c.decodeIfPresent(DrawingOptions.self, forKey: .drawing) ?? DrawingOptions()
         comp = try c.decodeIfPresent(CompSettings.self, forKey: .comp) ?? CompSettings()
+        equipment = try c.decodeIfPresent([Equipment].self, forKey: .equipment) ?? []
+        cableOverrides = try c.decodeIfPresent([String: Double].self, forKey: .cableOverrides) ?? [:]
+        labelTemplates = try c.decodeIfPresent([LabelTemplate].self, forKey: .labelTemplates) ?? []
+        labelLogo = try c.decodeIfPresent(Data.self, forKey: .labelLogo)
     }
 
     /// A starter set: one SX40 fed by output 1 of a 4-output media server, driving one wall.

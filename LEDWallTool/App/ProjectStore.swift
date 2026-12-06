@@ -16,6 +16,8 @@ enum Selection: Hashable {
     case server(UUID)
     case panelType(UUID)
     case processorProfile(UUID)
+    /// A processor, distro, converter or power distro placed in the set.
+    case equipment(UUID)
 }
 
 @MainActor
@@ -24,18 +26,23 @@ final class ProjectStore: ObservableObject {
         didSet {
             guard project != oldValue else { return }
             report = Analysis.analyze(project)
+            placed = Placement.resolve(project, report)
             if gestureSnapshot == nil { registerUndo(oldValue) }
             isDirty = true
             scheduleAutosave()
         }
     }
     @Published private(set) var report: Report
+    /// Every piece of gear in the set, stored or at its default position.
+    @Published private(set) var placed: [PlacedEquipment] = []
     @Published var fileURL: URL?
     @Published var isDirty = false
     /// The wall shown in the 2D map (follows sidebar selection of walls).
     @Published var focusWallID: UUID?
     /// Shows the drawing-set export window.
     @Published var showExport = false
+    /// Shows the cable label designer.
+    @Published var showLabels = false
 
     let undoManager = UndoManager()
     private var gestureSnapshot: LEDProject?
@@ -45,9 +52,11 @@ final class ProjectStore: ObservableObject {
     private let autosaveDisabled = UserDefaults.standard.bool(forKey: "demo")
 
     init() {
-        let p = autosaveDisabled ? .demo() : Self.loadAutosave() ?? .starter()
+        let demoID = UserDefaults.standard.string(forKey: "demoProject")
+        let p = autosaveDisabled ? (demoID.flatMap(Demos.entry)?.make() ?? .demo()) : Self.loadAutosave() ?? .starter()
         project = p
         report = Analysis.analyze(p)
+        placed = Placement.resolve(p, report)
         focusWallID = p.walls.first?.id
     }
 
@@ -96,9 +105,12 @@ final class ProjectStore: ObservableObject {
     }
 
     /// A sample arena set to explore the app with.
-    func openDemo() {
+    func openDemo() { openDemo(Demos.all[0]) }
+
+    /// One of the sample projects, unsaved.
+    func openDemo(_ d: Demos.Entry) {
         guard confirmDiscard() else { return }
-        replace(.demo(), url: nil)
+        replace(d.make(), url: nil)
     }
 
     func open() {
@@ -153,6 +165,36 @@ final class ProjectStore: ObservableObject {
     }
     func updateWall(_ id: UUID, _ f: (inout Wall) -> Void) { if let i = project.wallIndex(id) { f(&project.walls[i]) } }
     func updateProcessor(_ id: UUID, _ f: (inout Processor) -> Void) { if let i = project.processorIndex(id) { f(&project.processors[i]) } }
+
+    // MARK: Equipment
+
+    func placedItem(_ id: UUID) -> PlacedEquipment? { placed.first { $0.id == id } }
+
+    /// Stores a new position (one undo step).
+    func move(_ item: PlacedEquipment, to pos: Vec3, yaw: Double) { project.place(item.kind, id: item.id, at: pos, yaw: yaw) }
+
+    /// Processor gear goes back to its default spot; power distros and other gear are removed.
+    func removeEquipment(_ id: UUID) { project.equipment.removeAll { $0.id == id } }
+
+    @discardableResult
+    func addPowerDistro() -> UUID {
+        let n = project.equipment.filter { $0.kind == .powerDistro }.count
+        let base = placed.first { $0.kind == .powerDistro }?.item.position ?? Vec3(4, 0, -2)
+        var e = Equipment(kind: .powerDistro, name: "Power Distro \(n + 1)", position: Vec3(base.x + (n == 0 ? 0 : 1.2), 0, base.z))
+        if n == 0, let d = placed.first(where: { $0.kind == .powerDistro }) { e.position = d.item.position; e.yaw = d.item.yaw }
+        project.equipment.append(e)
+        return e.id
+    }
+
+    @discardableResult
+    func addOtherEquipment(at pos: Vec3 = Vec3(0, 0, -3)) -> UUID {
+        let e = Equipment(kind: .other, name: "Equipment", position: pos)
+        project.equipment.append(e)
+        return e.id
+    }
+
+    /// Length override for a cable, meters; nil clears it.
+    func setLength(_ key: String, _ meters: Double?) { project.cableOverrides[key] = meters }
 
     @discardableResult
     func addWall() -> UUID {

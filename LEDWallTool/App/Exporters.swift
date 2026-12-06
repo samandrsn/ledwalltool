@@ -105,10 +105,13 @@ enum Exporters {
     static func exportCablePullList(_ store: ProjectStore) {
         let p = store.project
         let lines = Schedules.cables(p, store.report, walls: p.walls)
-        var rows = [["Wall / Processor", "Run", "Type", "Medium", "From", "To", "Panels", "Last panel", "Jumpers", "Load", "Phase", "Note"]]
+        let lengths = p.settings.lengthsOn
+        var rows = [["Wall / Processor", "Run", "Type", "Medium", "From", "To"] + (lengths ? ["Length", "Length source"] : [])
+                    + ["Panels", "Last panel", "Jumpers", "Load", "Phase", "Note"]]
         for l in lines {
-            rows.append([l.wall, l.run, l.kind == .data ? "Data" : "Power", l.medium.rawValue, l.from, l.to, l.panels > 0 ? "\(l.panels)" : "",
-                         l.end.map { "\($0.c + 1).\($0.r + 1)" } ?? "", l.jumpers > 0 ? "\(l.jumpers)" : "", l.load, l.phase, l.note])
+            let len = lengths ? [l.length.map { CableLengths.text($0, p.settings.units) } ?? "", l.length == nil ? "" : l.lengthEstimated ? "Estimate" : "Typed"] : []
+            rows.append([l.wall, l.run, l.kind == .data ? "Data" : "Power", l.medium.rawValue, l.from, l.to] + len
+                        + [l.panels > 0 ? "\(l.panels)" : "", l.end.map { "\($0.c + 1).\($0.r + 1)" } ?? "", l.jumpers > 0 ? "\(l.jumpers)" : "", l.load, l.phase, l.note])
         }
         rows.append([])
         rows.append(["Totals by medium"])

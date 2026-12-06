@@ -28,6 +28,7 @@ struct ExportView: View {
                     Picker("Paper", selection: o.paper) { ForEach(PaperSize.allCases) { Text($0.label).tag($0) } }
                     Toggle("Overall dimensions", isOn: o.dimensions)
                     Toggle("Panel IDs (column.row)", isOn: o.panelIDs)
+                    Toggle("Distros and cable lengths above maps", isOn: o.gearStrip)
                     Toggle("Border grid zones", isOn: o.gridZones)
                     Toggle("AS BUILT stamp", isOn: o.asBuiltStamp)
                     Stepper("BOM spares: \(store.project.drawing.sparesPercent)%", value: o.sparesPercent, in: 0...50)

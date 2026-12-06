@@ -316,4 +316,117 @@ final class WallKitTests: XCTestCase {
         let keys = PanelLibrary.all.map { "\($0.mfr)|\($0.name)" }
         XCTAssertEqual(Set(keys).count, keys.count)
     }
+
+    // MARK: 1.3
+
+    func testDefaultEquipmentForEveryDistroInUse() {
+        let p = LEDProject.starter()
+        let rep = Analysis.analyze(p)
+        let placed = Placement.resolve(p, rep)
+        let proc = p.processors[0].id
+        XCTAssertEqual(Set(placed.map(\.kind)), [.processor(proc), .distro(proc, 0), .distro(proc, 1), .powerDistro])
+        XCTAssertTrue(placed.allSatisfy { !$0.placed })
+        // Defaults keep their ids between passes, so the 3D view can select them.
+        XCTAssertEqual(Placement.resolve(p, rep).map(\.id), placed.map(\.id))
+        // Distros sit behind the wall (walls face +Z).
+        let xd = placed.first { $0.kind == .distro(proc, 0) }!
+        XCTAssertLessThan(xd.item.position.z, 0)
+    }
+
+    func testCableLengthsEstimateOverrideAndOff() {
+        var p = LEDProject.starter()
+        let rep = Analysis.analyze(p)
+        let cat = Schedules.cables(p, rep, walls: p.walls).filter { $0.medium == .cat }
+        XCTAssertTrue(cat.allSatisfy { $0.length != nil && $0.lengthEstimated })
+        // Every estimate is rounded up to a stock length in feet.
+        for l in cat {
+            let ft = l.length! / 0.3048
+            XCTAssertTrue(CableLengths.stock(.cat, .imperial).contains { abs($0 - ft) < 1e-6 }, "\(ft)")
+            XCTAssertGreaterThanOrEqual(l.length!, l.estimate!)
+        }
+        XCTAssertEqual(Set(cat.map(\.key)).count, cat.count)
+
+        p.cableOverrides[cat[0].key] = 30 * 0.3048
+        let over = Schedules.cables(p, Analysis.analyze(p), walls: p.walls).first { $0.key == cat[0].key }!
+        XCTAssertEqual(over.length!, 30 * 0.3048, accuracy: 1e-9)
+        XCTAssertFalse(over.lengthEstimated)
+
+        p.settings.cableLengths = false
+        XCTAssertTrue(Schedules.cables(p, Analysis.analyze(p), walls: p.walls).allSatisfy { $0.length == nil })
+    }
+
+    func testMovingADistroChangesItsLengths() {
+        var p = LEDProject.starter()
+        let proc = p.processors[0].id
+        let key = Schedules.cables(p, Analysis.analyze(p), walls: p.walls).first { $0.medium == .cat }!.key
+        let id = Equipment.stableID(.distro(proc, 0))!
+        p.place(.distro(proc, 0), id: id, at: Vec3(40, 0, -40), yaw: 0)
+        XCTAssertEqual(p.equipment.count, 1)
+        XCTAssertEqual(p.equipment[0].id, id)
+        let far = Schedules.cables(p, Analysis.analyze(p), walls: p.walls).first { $0.key == key }!
+        XCTAssertGreaterThan(far.length!, 50 * 0.3048)
+        let back = try! JSONDecoder().decode(LEDProject.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(back, p)
+    }
+
+    func testStockRoundingAndParsing() {
+        var s = ProjectSettings()
+        XCTAssertEqual(CableLengths.roundUp(4 * 0.3048, .cat, s) / 0.3048, 5, accuracy: 1e-9)
+        XCTAssertEqual(CableLengths.roundUp(400 * 0.3048, .cat, s) / 0.3048, 400, accuracy: 1e-9)   // past stock: next 5
+        s.units = .metric
+        XCTAssertEqual(CableLengths.roundUp(11, .cat, s), 15)
+        XCTAssertEqual(CableLengths.text(25 * 0.3048, .imperial), "25′")
+        XCTAssertEqual(CableLengths.parse("25'", .metric)!, 25 * 0.3048, accuracy: 1e-9)
+        XCTAssertEqual(CableLengths.parse("7.5", .metric), 7.5)
+    }
+
+    func testLabelRecordsAndTemplates() {
+        var p = LEDProject.starter()
+        p.titleBlock.company = "Fuse"
+        p.walls[0].colorHex2 = "AAAAAA"
+        let rep = Analysis.analyze(p)
+        var f = Labels.Filter(); f.media = [.cat]; f.copies = 2
+        let recs = Labels.records(p, rep, f)
+        XCTAssertEqual(recs.count, rep.walls[p.walls[0].id]!.dataRuns.count * 2)
+        let r = recs[0]
+        XCTAssertEqual(Labels.fill("{port} · {wall}", r), "1A-1 · Main Wall")
+        XCTAssertEqual(Labels.fill("{company} {nope}", r), "Fuse {nope}")
+        XCTAssertEqual(Labels.fill("{port} · {soca} spare · {wall}", r), "1A-1 · Main Wall")   // empty field drops its part
+        XCTAssertEqual(Labels.color(.screen, r), p.walls[0].colorHex)
+        XCTAssertEqual(Labels.color(.screen2, r), "AAAAAA")
+        XCTAssertEqual(Labels.color(.fiberCore(0), r), "1F6FEB")                 // XD A: cores 1-2, blue/orange
+        XCTAssertEqual(r.values["cores"], "1-2")
+        XCTAssertEqual(Labels.contrast(on: "000000"), "FFFFFF")
+        XCTAssertEqual(LabelTemplate.builtIns.map(\.id), LabelTemplate.builtIns.map(\.id))
+        XCTAssertTrue(LabelTemplate.builtIns.allSatisfy(\.isBuiltIn))
+        let t = LabelTemplate.cableFlag
+        XCTAssertEqual(try JSONDecoder().decode(LabelTemplate.self, from: JSONEncoder().encode(t)), t)
+    }
+
+    func testAverySheetMath() {
+        let s = LabelSheet.preset("avery-5160")!
+        XCTAssertEqual(s.perSheet, 30)
+        let last = s.frame(29)
+        // Right margin mirrors the left one and the last row ends half an inch from the bottom.
+        XCTAssertEqual(s.pageW - (last.x + last.w), s.left, accuracy: 0.01)
+        XCTAssertEqual(s.pageH - (last.y + last.h), 12.7, accuracy: 0.01)
+        for sheet in LabelSheet.presets {
+            let f = sheet.frame(sheet.perSheet - 1)
+            XCTAssertLessThanOrEqual(f.x + f.w, sheet.pageW + 0.01, sheet.id)
+            XCTAssertLessThanOrEqual(f.y + f.h, sheet.pageH + 0.01, sheet.id)
+        }
+    }
+}
+
+final class DemoTests: XCTestCase {
+    func testDemosHaveNoErrors() {
+        for d in Demos.all {
+            let p = d.make()
+            let rep = Analysis.analyze(p)
+            for i in rep.issues { print("DEMO \(d.id) [\(i.level)] \(i.message)") }
+            XCTAssertFalse(rep.issues.contains { $0.level == .error }, d.id)
+            let back = try? JSONDecoder().decode(LEDProject.self, from: JSONEncoder().encode(p))
+            XCTAssertEqual(back, p, d.id)
+        }
+    }
 }

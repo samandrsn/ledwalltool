@@ -76,7 +76,7 @@ enum Drawings {
             let chunks = stride(from: 0, to: max(1, lines.count), by: perPage).map { Array(lines[$0..<min($0 + perPage, lines.count)]) }
             for (i, chunk) in chunks.enumerated() {
                 pages.append(Page(number: "LED-\(401 + i)", title: "Cable Schedule\(chunks.count > 1 ? " (\(i + 1) of \(chunks.count))" : "")", view: "SCHEDULE",
-                                  notes: "Fiber and trunks first, then each wall: Cat5e home runs, backfeeds, Socapex and power legs. To and End are column.row as numbered on the maps. JMP = panel-to-panel jumpers.") { s, a in cableSheet(s, a, chunk) })
+                                  notes: "Fiber and trunks first, then each wall: Cat5e home runs, backfeeds, Socapex and power legs. To and End are column.row as numbered on the maps. JMP = panel-to-panel jumpers. Lengths are estimates rounded up to stock; * = set by hand.") { s, a in cableSheet(s, a, chunk, units: p.settings.units) })
             }
         }
         if o.bom {
@@ -416,8 +416,11 @@ enum Drawings {
         let legendW = 178 * k
         let curved = wall.colAngles.contains { $0 != 0 } || wall.rowAngles.contains { $0 != 0 }
         let stripH: CGFloat = curved ? 118 * k : 0
-        let gridArea = CGRect(x: a.minX + 34 * k, y: a.minY + 54 * k, width: a.width - legendW - 90 * k, height: a.height - 54 * k - stripH - 66 * k)
+        let homeRuns = o.gearStrip ? Schedules.cables(p, rep, walls: [wall]).filter { kind == .data ? $0.medium == .cat : $0.medium == .power } : []
+        let gearH: CGFloat = homeRuns.isEmpty ? 0 : 64 * k
+        let gridArea = CGRect(x: a.minX + 34 * k, y: a.minY + 54 * k + gearH, width: a.width - legendW - 90 * k, height: a.height - 54 * k - gearH - stripH - 66 * k)
         let g = grid(wall, spec, in: gridArea, rear: rear)
+        if !homeRuns.isEmpty { gearStrip(s, CGRect(x: gridArea.minX, y: a.minY + 50 * k, width: gridArea.width, height: gearH), g, p, wall, kind, homeRuns) }
         let fs = max(4.5, min(g.cw, g.ch) * 0.2)
 
         // One stroke per data run, or per leg of a fered power circuit.
@@ -518,6 +521,81 @@ enum Drawings {
         infoBox(s, info, x: lx, bottom: a.maxY - stripH - 4 * k, width: legendW)
 
         if curved { strips(s, CGRect(x: a.minX, y: a.maxY - stripH + 14 * k, width: a.width, height: stripH - 30 * k), wall, spec, set.units) }
+    }
+
+    /// Distro (or power distro / Soca breakout) chips across the top, ordered by where the gear sits along the wall,
+    /// then a port circle over each run's first column with the cable length, and a lead down to the first panel.
+    static func gearStrip(_ s: Sheet, _ r: CGRect, _ g: Grid, _ p: LEDProject, _ wall: Wall, _ kind: WiringKind, _ lines: [CableLine]) {
+        let k = s.k
+        let units = p.settings.units
+        // Where each piece of gear sits across the wall, in paper x.
+        let geo = Geometry.compute(p)
+        let placed = Placement.resolve(p, Analysis.analyze(p), geometry: geo)
+        func paperX(_ title: String) -> CGFloat? {
+            guard let wg = geo[wall.id], let e = placed.first(where: { $0.title == title }) else { return nil }
+            let local = wg.colFrames[0].inverse.apply(SIMD3(e.item.position.x, e.item.position.y, e.item.position.z))
+            let col = local.x / wg.size.w
+            let c = max(0, min(Double(wall.cols), col))
+            return g.rear ? g.ox + g.width - CGFloat(c) * g.cw : g.ox + CGFloat(c) * g.cw
+        }
+        // Chips
+        var groups: [(name: String, hex: String, x: CGFloat)] = []
+        for (i, src) in lines.map(\.source).reduce(into: [String](), { if !$0.contains($1) { $0.append($1) } }).enumerated() {
+            let ls = lines.filter { $0.source == src }
+            let avg = ls.compactMap { $0.start.map { g.rect($0).midX } }.reduce(0, +) / CGFloat(max(1, ls.count))
+            let hex = kind == .data ? (ls.first?.sourceColorHex ?? EquipmentColors.distroHex(i)) : EquipmentColors.distroHex(i)
+            groups.append((src.isEmpty ? "—" : src, hex, paperX(src) ?? avg))
+        }
+        let chipH = 13 * k, fs = 7.5 * k
+        groups.sort { $0.x < $1.x }
+        var widths = groups.map { s.measure($0.name.uppercased(), fs, bold: true).width + 14 * k }
+        let total = widths.reduce(0, +) + CGFloat(max(0, groups.count - 1)) * 4 * k
+        if total > r.width { let f = r.width / total; widths = widths.map { $0 * f } }
+        var xs: [CGFloat] = []
+        var cursor = r.minX
+        for (i, gr) in groups.enumerated() {
+            let x = max(cursor, min(gr.x - widths[i] / 2, r.maxX - widths[i...].reduce(0, +) - CGFloat(groups.count - 1 - i) * 4 * k))
+            xs.append(x); cursor = x + widths[i] + 4 * k
+        }
+        for (i, gr) in groups.enumerated() {
+            let box = CGRect(x: xs[i], y: r.minY, width: widths[i], height: chipH)
+            s.rect(box, fill: NSColor(hex: gr.hex), stroke: .black, width: 0.6, radius: 3 * k)
+            s.text(gr.name.uppercased(), CGPoint(x: box.midX, y: box.midY), fs, bold: true, align: .center, vcenter: true)
+        }
+        // Port circles, nudged apart where runs start in the same column.
+        let d = min(max(g.cw * 0.85, 11 * k), 17 * k)
+        let cy = r.minY + chipH + 30 * k
+        var circles = lines.compactMap { l -> (CableLine, CGFloat)? in l.start.map { (l, g.rect($0).midX) } }.sorted { $0.1 < $1.1 }
+        for i in circles.indices.dropFirst() where circles[i].1 < circles[i - 1].1 + d + 1 * k { circles[i].1 = circles[i - 1].1 + d + 1 * k }
+        if let last = circles.last, last.1 + d / 2 > r.maxX + 20 * k {
+            let shift = last.1 + d / 2 - (r.maxX + 20 * k)
+            for i in circles.indices { circles[i].1 -= shift }
+        }
+        for (l, x) in circles {
+            let c = CGPoint(x: x, y: cy)
+            let fill = NSColor(hex: (kind == .data ? l.sourceColorHex : l.colorHex) ?? "DDDDDD")
+            if let start = l.start {
+                let target = g.center(start)
+                s.line(CGPoint(x: c.x, y: c.y + d / 2), target, color: NSColor(white: 0.25, alpha: 1), width: 0.6)
+                s.arrow(from: CGPoint(x: c.x, y: c.y + d / 2 + 6 * k), to: CGPoint(x: c.x, y: c.y + d / 2), size: 3.5 * k, color: NSColor(white: 0.25, alpha: 1))
+            }
+            s.rect(CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d), fill: fill, stroke: .black, width: 0.6, radius: d / 2)
+            // "1A-3" → "A-3", "1-P3" → "P3" (the processor number is on the chip); power drops the wall code.
+            let parts = l.run.split(separator: "-")
+            let label: String = {
+                if kind == .power { return parts.last.map(String.init) ?? l.run }   // "CENT-C3a" → "C3a"
+                guard parts.count == 2 else { return l.run }
+                let letters = parts[0].drop { $0.isNumber }
+                return letters.isEmpty ? String(parts[1]) : "\(letters)-\(parts[1])"
+            }()
+            s.text(label, c, min(fs, d * 0.34), bold: true, align: .center, vcenter: true)
+            if let len = l.length {
+                s.text(CableLengths.text(len, units) + (l.lengthEstimated ? "" : "*"), CGPoint(x: c.x, y: c.y - d / 2 - 5 * k), 6.5 * k, bold: !l.lengthEstimated, align: .center)
+            }
+        }
+        if lines.contains(where: { $0.length != nil && !$0.lengthEstimated }) {
+            s.text("* length set by hand", CGPoint(x: r.maxX, y: r.minY + chipH + 6 * k), 6 * k, color: .darkGray, align: .right)
+        }
     }
 
     static func strips(_ s: Sheet, _ r: CGRect, _ wall: Wall, _ spec: PanelSpec, _ units: UnitSystem) {
@@ -637,13 +715,19 @@ enum Drawings {
 
     // MARK: Schedules
 
-    static func cableSheet(_ s: Sheet, _ a: CGRect, _ lines: [CableLine]) {
+    static func cableSheet(_ s: Sheet, _ a: CGRect, _ lines: [CableLine], units: UnitSystem) {
         heading(s, a, "Cable Schedule", "Every cable to pull: fiber, Cat5e main and backfeed, Socapex and power")
         func cell(_ c: Cell?) -> String { c.map { "\($0.c + 1).\($0.r + 1)" } ?? "—" }
+        let lengths = lines.contains { $0.length != nil }
+        func len(_ l: CableLine) -> [String] {
+            guard lengths else { return [] }
+            return [l.length.map { CableLengths.text($0, units) + (l.lengthEstimated ? "" : "*") } ?? ""]
+        }
         s.table(CGPoint(x: a.minX, y: a.minY + 44 * s.k), width: a.width,
-                columns: [("WALL", 1.6, .left), ("RUN", 1.2, .left), ("MEDIUM", 1.2, .left), ("FROM", 1.9, .left), ("TO", 1.3, .left),
-                          ("PNL", 0.6, .right), ("END", 0.7, .center), ("JMP", 0.6, .right), ("LOAD", 0.8, .right), ("LEG", 0.8, .center), ("NOTE", 1.8, .left)],
-                rows: lines.map { [$0.wall, $0.run, $0.medium.rawValue, $0.from, $0.to, $0.panels > 0 ? "\($0.panels)" : "", cell($0.end),
+                columns: [("WALL", 1.6, .left), ("RUN", 1.2, .left), ("MEDIUM", 1.2, .left), ("FROM", 1.9, .left), ("TO", 1.3, .left)]
+                    + (lengths ? [("LENGTH", 0.8, .right)] : [])
+                    + [("PNL", 0.6, .right), ("END", 0.7, .center), ("JMP", 0.6, .right), ("LOAD", 0.8, .right), ("LEG", 0.8, .center), ("NOTE", 1.8, .left)],
+                rows: lines.map { [$0.wall, $0.run, $0.medium.rawValue, $0.from, $0.to] + len($0) + [$0.panels > 0 ? "\($0.panels)" : "", cell($0.end),
                                    $0.jumpers > 0 ? "\($0.jumpers)" : "", $0.load, $0.phase, $0.note] },
                 rowHeight: 13 * s.k, fontSize: 8 * s.k)
     }
