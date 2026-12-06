@@ -22,7 +22,9 @@ struct LEDWallToolApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Project") { store.newProject() }.keyboardShortcut("n")
                 Button("Open…") { store.open() }.keyboardShortcut("o")
-                Button("Open Demo Project") { store.openDemo() }
+                Menu("Open Demo Project") {
+                    ForEach(Demos.all) { d in Button(d.title) { store.openDemo(d) } }
+                }
             }
             CommandGroup(replacing: .saveItem) {
                 Button("Save") { store.save() }.keyboardShortcut("s")
@@ -37,6 +39,7 @@ struct LEDWallToolApp: App {
             }
             CommandMenu("Export") {
                 Button("Drawing Set…") { store.showExport = true }.keyboardShortcut("e")
+                Button("Cable Labels…") { store.showLabels = true }.keyboardShortcut("l", modifiers: [.command, .shift])
                 Button("Drawings (PDF) with Last Settings…") { Exporters.exportDrawingsPDF(store) }.keyboardShortcut("e", modifiers: [.command, .shift])
                 Button("Pixel Maps (PNG)…") { Exporters.exportPixelMaps(store) }
                 Button("Cable Pull List (CSV)…") { Exporters.exportCablePullList(store) }
@@ -61,8 +64,7 @@ struct LEDWallToolApp: App {
 enum Workspace: String, CaseIterable, Identifiable {
     case map = "2D Map", scene = "3D", pixel = "Processor Map", comp = "Comp & Mask", resources = "Resources"
     var id: String { rawValue }
-    /// 3D is hidden for now; it still opens with `-workspace 3D`.
-    static let visible: [Workspace] = [.map, .pixel, .comp, .resources]
+    static let visible: [Workspace] = [.map, .scene, .pixel, .comp, .resources]
     var icon: String {
         switch self {
         case .map: return "square.grid.3x3"
@@ -127,6 +129,7 @@ struct ContentView: View {
                 Menu {
                     Button("Wall") { selection = .wall(store.addWall()) }
                     Button("Processor") { selection = .processor(store.addProcessor()) }
+                    Button("Power Distro") { selection = .equipment(store.addPowerDistro()) }
                     Menu("Input") {
                         ForEach(InputKind.allCases) { k in Button(k.title) { selection = .server(store.addServer(k)) } }
                     }
@@ -140,6 +143,8 @@ struct ContentView: View {
                     .help("Print data & power drawings")
                 Button { store.showExport = true } label: { Label("Export Drawings", systemImage: "square.and.arrow.up") }
                     .help("Export the drawing set: audience and rear views, schedules, BOM, pixel maps")
+                Button { store.showLabels = true } label: { Label("Cable Labels", systemImage: "tag") }
+                    .help("Design and print cable labels on Avery sheets or a label printer")
                 Button { showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
                     .help("Show or hide the inspector")
             }
@@ -151,6 +156,7 @@ struct ContentView: View {
         .onAppear(perform: applyLaunchArguments)
         .onAppear { UpdateChecker.shared.checkIfDue() }
         .sheet(isPresented: $store.showExport) { ExportView().environmentObject(store) }
+        .sheet(isPresented: $store.showLabels) { LabelsView().environmentObject(store) }
         .sheet(isPresented: $needsDisclaimer) {
             DisclaimerSheet {
                 UserDefaults.standard.set(AppInfo.disclaimerVersion, forKey: "acceptedDisclaimer")
@@ -267,11 +273,33 @@ struct StatusBar: View {
 }
 
 extension ContentView {
-    /// Command-line conveniences for testing layouts: `-windowSize 1100x720 -workspace 3D -showExport YES`.
+    /// Command-line conveniences for testing layouts: `-windowSize 1100x720 -workspace 3D -showExport YES -exportPDF out.pdf`.
     func applyLaunchArguments() {
         let d = UserDefaults.standard
         if let ws = d.string(forKey: "workspace").flatMap(Workspace.init(rawValue:)) { workspace = ws }
         if d.bool(forKey: "showExport") { store.showExport = true }
+        // `-writeDemos dir` saves every sample project as a .ledwall file.
+        if let dir = d.string(forKey: "writeDemos") {
+            let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
+            for demo in Demos.all {
+                let p = demo.make()
+                try? e.encode(p).write(to: URL(fileURLWithPath: dir).appendingPathComponent(p.name + ".ledwall"))
+            }
+        }
+        if let path = d.string(forKey: "exportLabels") {
+            // Built-in template (name from -labelTemplate, default Cable Flag) on its own sheet, with outlines.
+            let name = d.string(forKey: "labelTemplate") ?? "Cable Flag"
+            let t = LabelTemplate.builtIns.first { $0.name == name } ?? .cableFlag
+            var f = Labels.Filter(); f.media = Set(t.media); f.copies = t.copies
+            if let logo = d.string(forKey: "labelLogo") { store.project.labelLogo = LabelImage.png(URL(fileURLWithPath: logo)) }
+            let recs = Labels.records(store.project, store.report, f)
+            let sheet = LabelSheet.preset(d.string(forKey: "labelSheet") ?? t.sheetID) ?? .single(w: t.width, h: t.height)
+            try? LabelRenderer.pdf(t, recs, sheet: sheet, start: d.integer(forKey: "labelStart"), outlines: true,
+                                      ink: LabelInk(rawValue: d.string(forKey: "labelInk") ?? "") ?? .color).write(to: URL(fileURLWithPath: path))
+        }
+        if d.bool(forKey: "showLabels") { store.showLabels = true }
+        // `-exportPDF path.pdf` writes the drawing set without a save panel (for docs and checking layouts).
+        if let path = d.string(forKey: "exportPDF") { try? Drawings.pdf(store.project, store.report).write(to: URL(fileURLWithPath: path)) }
         if let name = d.string(forKey: "wall"), let w = store.project.walls.first(where: { $0.name == name }) { store.focusWallID = w.id; selection = .wall(w.id) }
         if let name = d.string(forKey: "processor"), let pr = store.project.processors.first(where: { $0.name == name }) { selection = .processor(pr.id) }
         if let name = d.string(forKey: "profile"), let pr = store.project.processorProfiles.first(where: { $0.spec.name == name }) { selection = .processorProfile(pr.id) }

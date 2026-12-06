@@ -59,6 +59,20 @@ struct SidebarView: View {
             } header: { header("Processors") { selection = .processor(store.addProcessor()) } }
 
             Section {
+                ForEach(store.placed.filter { $0.kind == .powerDistro }) { pd in
+                    HStack {
+                        Label { Text(pd.title) } icon: { Image(systemName: "bolt.fill").foregroundStyle(Color(hex: pd.colorHex)) }
+                        Spacer()
+                        if !pd.placed { Text("default").foregroundStyle(.secondary).font(.caption) }
+                    }
+                    .tag(Selection.equipment(pd.id))
+                    .contextMenu {
+                        if pd.placed { Button("Delete", role: .destructive) { store.removeEquipment(pd.id); selection = .project } }
+                    }
+                }
+            } header: { header("Power Distros") { selection = .equipment(store.addPowerDistro()) } }
+
+            Section {
                 ForEach(p.servers) { s in
                     HStack {
                         Label(s.name, systemImage: s.inputKind.symbol)

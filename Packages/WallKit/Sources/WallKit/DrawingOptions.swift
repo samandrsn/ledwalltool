@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Title-block content that appears on every drawing sheet.
 public struct TitleBlock: Codable, Hashable, Sendable {
@@ -91,6 +92,8 @@ public struct DrawingOptions: Codable, Hashable, Sendable {
     public var panelIDs = true
     public var gridZones = true
     public var asBuiltStamp = false
+    /// Distro / power distro chips and port circles (with lengths) above each data and power map.
+    public var gearStrip = true
     /// Spare-parts allowance for the bill of materials, percent.
     public var sparesPercent = 5
     /// Walls to include; empty = all.
@@ -99,6 +102,7 @@ public struct DrawingOptions: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case paper, side, cover, system, data, power, structure, cableSchedule, bom, pixelMaps, dimensions, panelIDs, gridZones, asBuiltStamp, sparesPercent, wallIDs
+        case gearStrip
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -110,6 +114,7 @@ public struct DrawingOptions: Codable, Hashable, Sendable {
         pixelMaps = try v(.pixelMaps, d.pixelMaps); dimensions = try v(.dimensions, d.dimensions); panelIDs = try v(.panelIDs, d.panelIDs)
         gridZones = try v(.gridZones, d.gridZones); asBuiltStamp = try v(.asBuiltStamp, d.asBuiltStamp)
         sparesPercent = try v(.sparesPercent, d.sparesPercent); wallIDs = try v(.wallIDs, d.wallIDs)
+        gearStrip = try v(.gearStrip, d.gearStrip)
     }
 }
 
@@ -124,9 +129,10 @@ public struct BOMLine: Hashable, Sendable {
     public var total: Int { qty + spares }
 }
 
-public enum CableMedium: String, Sendable {
+public enum CableMedium: String, CaseIterable, Identifiable, Sendable {
     case cat = "Cat5e", backfeed = "Cat5e backfeed", fiber = "Fiber", fiberBackup = "Fiber backup", trunk = "Fiber trunk"
     case power = "Power", socapex = "Socapex"
+    public var id: String { rawValue }
 }
 
 /// One cable to pull: a data or power home run, a backfeed, a fiber or a multicable.
@@ -146,6 +152,24 @@ public struct CableLine: Hashable, Sendable {
     public var load: String
     public var phase: String
     public var note = ""
+    /// Stable id for length overrides, e.g. "d:<wall>:3".
+    public var key = ""
+    public var wallID: UUID?
+    public var processorID: UUID?
+    /// The run or circuit's color as drawn (data/power palette), hex.
+    public var colorHex: String?
+    /// The gear the cable leaves from ("XD 1A", "CVT10 1-1", "Power Distro") and its color.
+    public var source = ""
+    public var sourceColorHex: String?
+    /// Fiber cores (1-based) carrying this cable or the distro trunk it hangs off, e.g. [1, 2].
+    public var fiberCores: [Int] = []
+    /// Length in meters: a stock length from the estimate, or the override. nil when lengths are off.
+    public var length: Double?
+    public var lengthEstimated = false
+    /// The raw estimate before rounding to stock, meters.
+    public var estimate: Double?
+    /// The route the estimate follows (gear → across → along → up to the panel), meters. Empty when either end is unknown.
+    public var path: [SIMD3<Double>] = []
 }
 
 public enum Schedules {
@@ -154,56 +178,132 @@ public enum Schedules {
     /// Every cable in the set, in pull order: fiber and trunks first, then each wall's data and power.
     public static func cables(_ p: LEDProject, _ rep: Report, walls: [Wall]) -> [CableLine] {
         var out: [CableLine] = []
+        let geo = Geometry.compute(p)
+        let placed = Placement.resolve(p, rep, geometry: geo)
+        let gear = Dictionary(placed.map { ($0.kind, $0) }, uniquingKeysWith: { a, _ in a })
+        let s = p.settings
+
+        func panelPoint(_ w: Wall, _ c: Cell?) -> SIMD3<Double>? {
+            guard let c, let g = geo[w.id] else { return nil }
+            return g.panel(c.c, c.r).apply(SIMD3(g.size.w / 2, g.size.h / 2, -g.size.d))
+        }
+        /// The gear a port's cable leaves from: its converter (fiber), distro, or the processor itself.
+        func source(_ proc: Processor, port: Int) -> PlacedEquipment? {
+            if let o = proc.optical(forPort: port) { return gear[.converter(proc.id, o)] }
+            if proc.spec.usesDistros { return gear[.distro(proc.id, port / max(1, proc.spec.portsPerDistributor))] }
+            return gear[.processor(proc.id)]
+        }
+        func cores(_ proc: Processor, port: Int) -> [Int] {
+            if let o = proc.optical(forPort: port) { return [2 * o + 1, 2 * o + 2] }
+            if proc.spec.usesDistros { let d = port / max(1, proc.spec.portsPerDistributor); return [2 * d + 1, 2 * d + 2] }
+            return []
+        }
+        func measure(_ line: inout CableLine, _ a: SIMD3<Double>?, _ b: SIMD3<Double>?) {
+            if let a, let b { line.path = CableLengths.path(a, b) }
+            guard s.lengthsOn else { return }
+            if let o = p.cableOverrides[line.key] { line.length = o; return }
+            guard let a, let b else { return }
+            let e = CableLengths.estimate(a, b, s)
+            line.estimate = e
+            line.length = CableLengths.roundUp(e, line.medium, s)
+            line.lengthEstimated = true
+        }
+
         let procIDs = Set(walls.flatMap(\.processorIDs))
         for proc in p.processors where procIDs.contains(proc.id) {
             guard let pr = rep.processors[proc.id] else { continue }
             let spec = proc.spec
+            let rack = gear[.processor(proc.id)]
             if spec.usesDistros {
                 for d in 0..<pr.distrosUsed {
-                    out.append(CableLine(wall: proc.name, run: "\(proc.number)-T\(d + 1)", kind: .data, medium: .trunk, from: proc.name,
-                                         to: "\(spec.distributorName) \(proc.distroName(d))", panels: 0, jumpers: 0, load: "", phase: ""))
+                    let dist = gear[.distro(proc.id, d)]
+                    var l = CableLine(wall: proc.name, run: "\(proc.number)-T\(d + 1)", kind: .data, medium: .trunk, from: proc.name,
+                                      to: "\(spec.distributorName) \(proc.distroName(d))", panels: 0, jumpers: 0, load: "", phase: "")
+                    l.key = "t:\(proc.id):\(d)"; l.processorID = proc.id; l.source = proc.name
+                    l.sourceColorHex = EquipmentColors.distroHex(d); l.colorHex = EquipmentColors.distroHex(d)
+                    l.fiberCores = [2 * d + 1, 2 * d + 2]
+                    measure(&l, rack?.port, dist?.port)
+                    out.append(l)
                 }
             }
             for o in pr.opticalUsed {
                 let first = o * spec.portsPerOptical
                 let ports = "Ethernet \(first + 1)–\(first + spec.portsPerOptical)"
-                out.append(CableLine(wall: proc.name, run: proc.opticalLabel(o), kind: .data, medium: .fiber, from: proc.opticalLabel(o),
-                                     to: proc.converterLabel(o), panels: 0, jumpers: 0, load: "", phase: "", note: ports))
+                let conv = gear[.converter(proc.id, o)]
+                var l = CableLine(wall: proc.name, run: proc.opticalLabel(o), kind: .data, medium: .fiber, from: proc.opticalLabel(o),
+                                  to: proc.converterLabel(o), panels: 0, jumpers: 0, load: "", phase: "", note: ports)
+                l.key = "f:\(proc.id):\(o)"; l.processorID = proc.id; l.source = proc.name
+                l.colorHex = EquipmentColors.distroHex(o); l.sourceColorHex = l.colorHex; l.fiberCores = [2 * o + 1, 2 * o + 2]
+                measure(&l, rack?.port, conv?.port)
+                out.append(l)
                 if proc.fiberBackup == true, o < spec.opticalBackups {
                     let b = o + spec.opticalPorts
-                    out.append(CableLine(wall: proc.name, run: proc.opticalLabel(b), kind: .data, medium: .fiberBackup, from: proc.opticalLabel(b),
-                                         to: proc.converterLabel(o), panels: 0, jumpers: 0, load: "", phase: "", note: "Backup for \(proc.opticalLabel(o))"))
+                    var bl = CableLine(wall: proc.name, run: proc.opticalLabel(b), kind: .data, medium: .fiberBackup, from: proc.opticalLabel(b),
+                                       to: proc.converterLabel(o), panels: 0, jumpers: 0, load: "", phase: "", note: "Backup for \(proc.opticalLabel(o))")
+                    bl.key = "fb:\(proc.id):\(o)"; bl.processorID = proc.id; bl.source = proc.name
+                    bl.colorHex = l.colorHex; bl.sourceColorHex = l.colorHex; bl.fiberCores = [2 * b + 1, 2 * b + 2]
+                    measure(&bl, rack?.port, conv?.port)
+                    out.append(bl)
                 }
             }
         }
         for w in walls {
             guard let wr = rep.walls[w.id] else { continue }
-            for r in wr.dataRuns {
+            for (i, r) in wr.dataRuns.enumerated() {
+                let proc = p.processors.first { $0.id == r.processorID }
+                let src = proc.flatMap { source($0, port: r.portIndex) }
                 let jumpers = max(0, r.cells.count - 1)
-                out.append(CableLine(wall: w.name, run: r.label, kind: .data, medium: .cat, from: r.converter ?? r.label, to: cellLabel(r.cells.first),
-                                     panels: r.cells.count, start: r.cells.first, end: r.cells.last, jumpers: jumpers,
-                                     load: "\(Int(r.loadPercent.rounded()))%", phase: ""))
+                var l = CableLine(wall: w.name, run: r.label, kind: .data, medium: .cat, from: r.converter ?? r.label, to: cellLabel(r.cells.first),
+                                  panels: r.cells.count, start: r.cells.first, end: r.cells.last, jumpers: jumpers,
+                                  load: "\(Int(r.loadPercent.rounded()))%", phase: "")
+                l.key = "d:\(w.id):\(i)"; l.wallID = w.id; l.processorID = r.processorID
+                l.colorHex = RunColors.hex(i, .data); l.source = src?.title ?? ""; l.sourceColorHex = src?.colorHex
+                l.fiberCores = proc.map { cores($0, port: r.portIndex) } ?? []
+                measure(&l, src?.port, panelPoint(w, r.cells.first))
+                out.append(l)
                 if let bf = r.backfeedLabel {
-                    out.append(CableLine(wall: w.name, run: "\(r.label) BF", kind: .data, medium: .backfeed, from: bf, to: cellLabel(r.cells.last),
-                                         panels: r.cells.count, start: r.cells.last, end: r.cells.first, jumpers: 0, load: "", phase: "",
-                                         note: "Backfeed for \(r.label)"))
+                    let bsrc = proc.flatMap { pr in rep.processors[pr.id].flatMap { source(pr, port: r.portIndex + $0.portsAvailable) } } ?? src
+                    var b = CableLine(wall: w.name, run: "\(r.label) BF", kind: .data, medium: .backfeed, from: bf, to: cellLabel(r.cells.last),
+                                      panels: r.cells.count, start: r.cells.last, end: r.cells.first, jumpers: 0, load: "", phase: "",
+                                      note: "Backfeed for \(r.label)")
+                    b.key = "b:\(w.id):\(i)"; b.wallID = w.id; b.processorID = r.processorID
+                    b.colorHex = l.colorHex; b.source = bsrc?.title ?? ""; b.sourceColorHex = bsrc?.colorHex
+                    b.fiberCores = l.fiberCores
+                    measure(&b, bsrc?.port, panelPoint(w, r.cells.last))
+                    out.append(b)
                 }
             }
-            if p.settings.socapex == true {
+            let pd = Placement.powerDistro(for: w.id, in: placed)
+            // Socapex breakouts hang where their circuits start.
+            var breakout: [String: SIMD3<Double>] = [:]
+            if s.socapex == true {
                 let socas = Set(wr.powerRuns.compactMap { $0.soca?.components(separatedBy: " · ").first })
                 for soca in socas.sorted() {
-                    let circuits = wr.powerRuns.filter { $0.soca?.hasPrefix(soca + " ") == true }.map(\.label)
-                    out.append(CableLine(wall: w.name, run: soca, kind: .power, medium: .socapex, from: "Distro", to: "\(soca) breakout",
-                                         panels: 0, jumpers: 0, load: "", phase: "",
-                                         note: circuits.count > 1 ? "\(circuits.first!) – \(circuits.last!)" : circuits.first ?? ""))
+                    let runs = wr.powerRuns.filter { $0.soca?.hasPrefix(soca + " ") == true }
+                    let circuits = runs.map(\.label)
+                    let pts = runs.compactMap { panelPoint(w, $0.legs.first?.first) }
+                    if !pts.isEmpty { breakout[soca] = pts.reduce(SIMD3<Double>(), +) / Double(pts.count) }
+                    var l = CableLine(wall: w.name, run: soca, kind: .power, medium: .socapex, from: pd?.title ?? "Distro", to: "\(soca) breakout",
+                                      panels: 0, jumpers: 0, load: "", phase: "",
+                                      note: circuits.count > 1 ? "\(circuits.first!) – \(circuits.last!)" : circuits.first ?? "")
+                    l.key = "s:\(w.id):\(soca)"; l.wallID = w.id; l.source = pd?.title ?? ""; l.sourceColorHex = pd?.colorHex
+                    l.colorHex = w.colorHex
+                    measure(&l, pd?.port, breakout[soca])
+                    out.append(l)
                 }
             }
-            for r in wr.powerRuns {
+            for (ci, r) in wr.powerRuns.enumerated() {
+                let soca = r.soca?.components(separatedBy: " · ").first
                 for (i, leg) in r.legs.enumerated() {
                     let fer = r.legs.count > 1 ? "\(r.legs.count)-fer leg \(i + 1)" : ""
-                    out.append(CableLine(wall: w.name, run: r.legLabel(i), kind: .power, medium: .power, from: r.soca ?? r.label, to: cellLabel(leg.first),
-                                         panels: leg.count, start: leg.first, end: leg.last, jumpers: max(0, leg.count - 1),
-                                         load: String(format: "%.1f A", r.amps * Double(leg.count) / Double(max(1, r.cells.count))), phase: r.phase ?? "", note: fer))
+                    var l = CableLine(wall: w.name, run: r.legLabel(i), kind: .power, medium: .power, from: r.soca ?? r.label, to: cellLabel(leg.first),
+                                      panels: leg.count, start: leg.first, end: leg.last, jumpers: max(0, leg.count - 1),
+                                      load: String(format: "%.1f A", r.amps * Double(leg.count) / Double(max(1, r.cells.count))), phase: r.phase ?? "", note: fer)
+                    l.key = "p:\(w.id):\(ci):\(i)"; l.wallID = w.id; l.colorHex = RunColors.hex(ci, .power)
+                    l.source = soca.map { "\($0) breakout" } ?? pd?.title ?? ""; l.sourceColorHex = pd?.colorHex
+                    let from = soca.flatMap { breakout[$0] } ?? pd?.port
+                    measure(&l, from, panelPoint(w, leg.first))
+                    out.append(l)
                 }
             }
         }

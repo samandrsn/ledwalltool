@@ -47,6 +47,8 @@ struct InspectorView: View {
                 if let b = store.panelTypeBinding(id) { PanelTypeInspector(type: b, selection: $selection) } else { ProjectInspector() }
             case .processorProfile(let id):
                 if let b = store.processorProfileBinding(id) { ProcessorProfileInspector(profile: b, selection: $selection) } else { ProjectInspector() }
+            case .equipment(let id):
+                if store.placedItem(id) != nil { EquipmentInspector(id: id, selection: $selection) } else { ProjectInspector() }
             }
         }
         .formStyle(.grouped)
@@ -154,6 +156,7 @@ struct ProjectInspector: View {
                     Text("Feet / pounds").tag(UnitSystem.imperial); Text("Meters / kilograms").tag(UnitSystem.metric)
                 }
             }
+            CableLengthSettings()
             Section("Totals") {
                 LabeledContent("Panels", value: t.panels.formatted())
                 LabeledContent("Pixels", value: F.mp(t.pixels))
@@ -199,6 +202,17 @@ struct WallInspector: View {
                 TextField("Name", text: $wall.name)
                 TextField("Label code", text: $wall.code, prompt: Text(wall.labelCode))
                 ColorPicker("Color", selection: Binding(get: { Color(hex: wall.colorHex) }, set: { wall.colorHex = $0.hex }), supportsOpacity: false)
+                LabeledContent("Second color") {
+                    HStack {
+                        if wall.colorHex2 != nil {
+                            ColorPicker("Second color", selection: Binding(get: { Color(hex: wall.colorHex2 ?? wall.colorHex) }, set: { wall.colorHex2 = $0.hex }), supportsOpacity: false)
+                                .labelsHidden()
+                            Button { wall.colorHex2 = nil } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(.borderless).help("Use one color")
+                        } else {
+                            Button("Add") { wall.colorHex2 = "9AA0A6" }.help("For labels on big shows that run out of single colors")
+                        }
+                    }
+                }
                 Picker("Panel", selection: $wall.panelTypeID) {
                     ForEach(p.panelTypes) { Text($0.title).tag(Optional($0.id)) }
                 }

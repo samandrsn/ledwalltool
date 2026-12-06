@@ -37,10 +37,7 @@ extension NSColor {
 
 /// Distinct colours for runs; power circuits are offset so the two layers don't share colours.
 enum RunPalette {
-    static let hex = ["FF5A5F", "FFB400", "3EC300", "00A8E8", "B07CFF", "FF7AC6", "00D2B4", "FF8C42",
-                      "7BDFF2", "C3F73A", "F25F5C", "FFE066", "70C1B3", "9B5DE5", "F15BB5", "00BBF9",
-                      "FEE440", "00F5D4", "E76F51", "8ECAE6"]
-    static func hex(_ i: Int, _ kind: WiringKind) -> String { hex[(i + (kind == .power ? 3 : 0)) % hex.count] }
+    static func hex(_ i: Int, _ kind: WiringKind) -> String { RunColors.hex(i, kind) }
     static func color(_ i: Int, _ kind: WiringKind) -> Color { Color(hex: hex(i, kind)) }
     static func ns(_ i: Int, _ kind: WiringKind) -> NSColor { NSColor(hex: hex(i, kind)) }
 }

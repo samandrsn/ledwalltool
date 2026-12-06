@@ -16,9 +16,47 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
-<p align="center"><b>Version 1.2</b>: your own panel library, any kind of input, Artfox, Imagine Screens and Colorlight. <a href="#whats-new-in-12">See what's new</a>.</p>
+<p align="center"><b>Version 1.3</b>: cable labels, a rebuilt 3D view with gear you can place, and cable lengths. <a href="#whats-new-in-13">See what's new</a>.</p>
 
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
+
+## What's new in 1.3
+
+### Cable labels
+
+**Export ▸ Cable Labels…** (⇧⌘L, or the tag button in the toolbar) prints a label for every cable on Avery sheets (5160, 5161, 5162, 5163, 5164, 5167, 5195, L7160, L7163, L7651) or one per page for a label printer. The port, screen, distro, length and fiber cores are filled in from the project. Every color can follow the cable: the background in the screen color (with a second screen color for big shows), the inner box in the port color, the distro color, the phase color, or the fiber core colors as dots.
+
+Start from a built-in template (Cable Flag, Distro Strip, Simple Wrap, Power Circuit, Fiber Trunk) or draw your own: add text, boxes, circles, lines and your company logo (set once per project; the company name prints when there's none), drag and resize them, and type fields like `{port}`, `{wall}` and `{length}`. Print in color, grayscale, or black and white for thermal label printers. Pick which cables to print, how many labels each, and where to start on a part-used sheet. Save templates to the project or to **My Templates** for every project. **Export CSV** gives the same fields and colors to other label software. See [Cable Labels](docs/labels.md).
+
+![Label designer with the Distro Strip template](docs/images/v13-labels.png)
+
+| | |
+|---|---|
+| ![Cable Flag labels on an Avery 5160 sheet](docs/images/v13-labels-cable-flag.png) | ![The same labels printed in black and white](docs/images/v13-labels-black-white.png) |
+| **Cable Flag** in color. | The same sheet in **black and white**. |
+
+### 3D view, with your gear in it
+
+The 3D tab is back, rebuilt. Processors, distros, fiber converters and power distros now have a place in the set. They start behind the wall they feed, and you drag them across the floor (⌥-drag raises them, R rotates). Click a wall or a piece of gear to select it. Front, Rear, Top and Side views, run paths, cable routes and length tags can each be turned on or off. Add power distros from **Add ▸ Power Distro** and pick which walls each one feeds. See [3D View and Equipment](docs/3d-and-equipment.md).
+
+![3D view of the Novastar concert stage with a power distro selected](docs/images/v13-3d.png)
+
+### Cable lengths
+
+Every cable gets a length, measured from where its gear sits to the first panel of its run, plus slack and a service loop at each end, then rounded up to your stock lengths. Type a length in the gear's inspector to override the estimate, or turn lengths off in **Project Settings**. Lengths show on the cable schedule, the pull list and the labels.
+
+### Novastar and Brompton demos
+
+**File ▸ Open Demo Project** now has four more sets: a simple single wall and a large multi-input, multi-screen show for Novastar and for Brompton, with gear placed and cable lengths. They're also in [docs/samples](docs/samples).
+
+### Distros on the drawings
+
+Data and power sheets and the 2D map show each distro, converter or Socapex breakout above the wall, with a circle per port at its start column, its cable length and a lead down to the first panel. Turn it off with **Distros and cable lengths above maps** in the export window.
+
+| | |
+|---|---|
+| ![Data map with the distro strip and cable lengths above the wall](docs/images/v13-sheet-distros.png) | ![2D map with XD distros above the center wall](docs/images/v13-map-distros.png) |
+| **Data map** with distros, ports and lengths. | The same strip on the **2D map**. |
 
 ## What's new in 1.2
 
@@ -93,7 +131,9 @@ LED Wall Tool turns a set of walls, processors and inputs into the paperwork a c
 - **Curves, corners and headers.** Concave and convex curves, per-hinge curve blocks, corner wings and tilted headers that follow the wall below.
 - **Catch problems early.** Port pixel load, distro count, processor pixel capacity, input resolution, canvas fit, input outputs and circuit load are all checked, with the fix spelled out.
 - **Power and weight.** Circuits sized to your breaker and derate, 2-fers to 4-fers, Socapex breakouts, amps at 120, 208, 230 and 240 V, three-phase balancing, feeder size and weight per wall and per column.
-- **As-built drawing set.** Vector PDF with a title block, revisions and sheet numbers. Audience or rear (build side) views, backfeed labels, curve-block schedules, cable schedule, BOM and pixel maps, plus a CSV cable pull list.
+- **As-built drawing set.** Vector PDF with a title block, revisions and sheet numbers. Audience or rear (build side) views, distros and cable lengths above each map, backfeed labels, curve-block schedules, cable schedule, BOM and pixel maps, plus a CSV cable pull list.
+- **Cable labels.** Avery sheets or a label printer, from built-in templates or your own, colored by screen, port, distro, phase or fiber core.
+- **3D and cable lengths.** Place processors, distros and power distros in the set; every cable gets an estimated length you can override.
 - **Content comp and mask.** Lay out the whole Resolume-style comp, then export a transparent mask, a labelled template and the output slice list.
 
 ## Screenshots
@@ -131,7 +171,7 @@ Requires macOS 14 Sonoma or later. Runs natively on Apple Silicon and Intel.
 >
 > The app is signed for local use but not yet notarized by Apple, which is why macOS asks the first time.
 
-New to the app? Choose **File ▸ Open Demo Project** to explore a finished arena set, then read [Getting Started](docs/getting-started.md).
+New to the app? Choose **File ▸ Open Demo Project** to explore a finished set: a mixed arena, plus a simple wall and a large multi-screen show for both Novastar and Brompton. They're also in [docs/samples](docs/samples) as project files. Then read [Getting Started](docs/getting-started.md).
 
 ## Documentation
 
@@ -140,6 +180,8 @@ New to the app? Choose **File ▸ Open Demo Project** to explore a finished aren
 - [Processors and Splitting Walls](docs/processors.md): naming, capacity, painting zones, input canvases
 - [Comp and Mask](docs/comp-and-mask.md): building the content comp for Resolume and similar
 - [Drawing Sets](docs/drawings.md): sheets, audience and rear views, title block and printing
+- [3D View and Equipment](docs/3d-and-equipment.md): placing gear, power distros and cable lengths
+- [Cable Labels](docs/labels.md): templates, fields, colors and printing on Avery sheets
 - [Checks Reference](docs/checks.md): every error and warning, and how to fix it
 
 ## Build from source
@@ -162,21 +204,27 @@ cd Packages/WallKit && swift test
 | Path | What |
 |---|---|
 | `Packages/WallKit/Sources/WallKit` | Catalog, model, geometry, routing, analysis, comp and schedules |
-| `LEDWallTool/Views` | Sidebar, inspector, 2D map, processor map, comp, resources, export |
-| `LEDWallTool/App` | App, project store, drawing set renderer, exporters |
+| `LEDWallTool/Views` | Sidebar, inspector, 2D map, 3D view, processor map, comp, resources, export, labels |
+| `LEDWallTool/App` | App, project store, drawing set and label renderers, exporters |
 | `tools/make-icon.swift` | Draws the app icon |
 
 ## Known limits
 
 - Catalog figures are typical published specs. The only estimates left are Artfox panel watts, which Artfox doesn't publish; those panels say **power estimated** until you edit them. Check panels and processors against current manufacturer data before a show.
-- The 3D view is hidden in this release.
+- Cable lengths are estimates from straight, square routes (across, back, then up or down). Walk the real route on site and type over any that are off.
+- NovaLCT and Brompton Tessera project export isn't in yet: both formats are undocumented and need sample files to build against.
 
 ## To be added based off of feedback
 
-- Try to find a way to export novalct config files, and/or brompton projects?
-- Be able to export labels in sheets for printing on cable labels. Like common Avery sizes.
-- Ability to place distros on the diagrams themselves (maybe tie into hidden 3d view right now?)
-- Finish baking 3D view.
+Done in 1.3:
+
+- ~~Labels for cables, processors and distros on Avery sheets, with port and screen colors and fiber cores.~~
+- ~~Place distros on the diagrams.~~ On the data and power sheets and the 2D map, positioned from the 3D view.
+- ~~Finish the 3D view.~~ Rebuilt, with processors, distros and power distros you can place.
+
+Still to come:
+
+- Export NovaLCT and Brompton Tessera files (needs sample files).
 
 Done in 1.2:
 

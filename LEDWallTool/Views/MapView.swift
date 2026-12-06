@@ -24,16 +24,17 @@ struct MapLayout {
     let size: CGSize
     var fontSize: CGFloat { max(8, min(cw, ch) * 0.2) }
 
-    init(wall: Wall, spec: PanelSpec, available: CGSize, zoom: CGFloat) {
+    /// `top`: extra room above the wall (for the distro strip).
+    init(wall: Wall, spec: PanelSpec, available: CGSize, zoom: CGFloat, top: CGFloat = 0) {
         self.wall = wall
         let margin: CGFloat = 64
         let wmm = CGFloat(wall.cols) * spec.mmW, hmm = CGFloat(wall.rows) * spec.mmH
-        let fit = max(0.01, min((available.width - margin * 2) / wmm, (available.height - margin * 2) / hmm))
+        let fit = max(0.01, min((available.width - margin * 2) / wmm, (available.height - margin * 2 - top) / hmm))
         let s = fit * zoom
         cw = spec.mmW * s; ch = spec.mmH * s
         let content = CGSize(width: CGFloat(wall.cols) * cw, height: CGFloat(wall.rows) * ch)
-        size = CGSize(width: max(available.width, content.width + margin * 2), height: max(available.height, content.height + margin * 2))
-        origin = CGPoint(x: (size.width - content.width) / 2, y: (size.height - content.height) / 2)
+        size = CGSize(width: max(available.width, content.width + margin * 2), height: max(available.height, content.height + margin * 2 + top))
+        origin = CGPoint(x: (size.width - content.width) / 2, y: (size.height - content.height + top) / 2)
     }
 
     func rect(_ c: Cell) -> CGRect { CGRect(x: origin.x + CGFloat(c.c) * cw, y: origin.y + CGFloat(wall.rows - 1 - c.r) * ch, width: cw, height: ch) }
@@ -75,9 +76,13 @@ struct MapView: View {
             if let wall, let wr = store.report.walls[wall.id] {
                 toolbar(wall, wr)
                 GeometryReader { geo in
-                    let layout = MapLayout(wall: wall, spec: wr.spec, available: geo.size, zoom: zoom)
+                    let homeRuns = layer.kind.map { k in Schedules.cables(store.project, store.report, walls: [wall]).filter { k == .data ? $0.medium == .cat : $0.medium == .power } } ?? []
+                    let layout = MapLayout(wall: wall, spec: wr.spec, available: geo.size, zoom: zoom, top: homeRuns.isEmpty ? 0 : 64)
                     ScrollView([.horizontal, .vertical]) {
-                        Canvas { ctx, _ in draw(ctx, layout, wall, wr) }
+                        Canvas { ctx, _ in
+                            draw(ctx, layout, wall, wr)
+                            if let k = layer.kind { gearStrip(ctx, layout, k, homeRuns) }
+                        }
                             .frame(width: layout.size.width, height: layout.size.height)
                             .contentShape(Rectangle())
                             .gesture(dragGesture(layout, wall, wr))
@@ -410,6 +415,50 @@ struct MapView: View {
         }
         for r in 0..<wall.rows {
             ctx.draw(Text("R\(r + 1)").font(.system(size: 10)).foregroundColor(.secondary), at: CGPoint(x: L.origin.x + CGFloat(wall.cols) * L.cw + 8, y: L.rect(Cell(0, r)).midY), anchor: .leading)
+        }
+    }
+
+    /// Distro chips and port circles (with cable lengths) above the wall, like the drawing set.
+    private func gearStrip(_ ctx: GraphicsContext, _ L: MapLayout, _ kind: WiringKind, _ lines: [CableLine]) {
+        guard !lines.isEmpty else { return }
+        let units = store.project.settings.units
+        let circleY = L.origin.y - 36, chipY = L.origin.y - 70
+        let d: CGFloat = max(16, min(26, L.cw * 0.8))
+        // Port circles, nudged apart where runs start in the same column.
+        var circles = lines.compactMap { l in l.start.map { (l, L.center($0).x) } }.sorted { $0.1 < $1.1 }
+        for i in circles.indices.dropFirst() where circles[i].1 < circles[i - 1].1 + d + 2 { circles[i].1 = circles[i - 1].1 + d + 2 }
+        var sources: [String] = []
+        for l in lines where !sources.contains(l.source) { sources.append(l.source) }
+        var lastChipEnd = -CGFloat.infinity
+        let chips = sources.enumerated().map { i, src -> (String, CGFloat, String) in
+            let xs = circles.filter { $0.0.source == src }.map(\.1)
+            let hex = kind == .data ? (lines.first { $0.source == src }?.sourceColorHex ?? EquipmentColors.distroHex(i)) : EquipmentColors.distroHex(i)
+            return (src.isEmpty ? "—" : src, xs.isEmpty ? L.origin.x : xs.reduce(0, +) / CGFloat(xs.count), hex)
+        }.sorted { $0.1 < $1.1 }
+        for (name, x, hex) in chips {
+            let text = ctx.resolve(Text(name.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(.black))
+            let sz = text.measure(in: CGSize(width: 400, height: 40))
+            var box = CGRect(x: x - sz.width / 2 - 8, y: chipY - 10, width: sz.width + 16, height: 20)
+            if box.minX < lastChipEnd + 6 { box.origin.x = lastChipEnd + 6 }
+            lastChipEnd = box.maxX
+            ctx.fill(Path(roundedRect: box, cornerRadius: 5), with: .color(Color(hex: hex)))
+            ctx.draw(text, at: CGPoint(x: box.midX, y: box.midY))
+        }
+        for (l, x) in circles {
+            let c = CGPoint(x: x, y: circleY)
+            if let start = l.start {
+                var lead = Path(); lead.move(to: CGPoint(x: c.x, y: c.y + d / 2)); lead.addLine(to: L.center(start))
+                ctx.stroke(lead, with: .color(.white.opacity(0.35)), lineWidth: 1)
+            }
+            let fill = Color(hex: (kind == .data ? l.sourceColorHex : l.colorHex) ?? "DDDDDD")
+            let disc = Path(ellipseIn: CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d))
+            ctx.fill(disc, with: .color(fill)); ctx.stroke(disc, with: .color(.black), lineWidth: 1)
+            let label = String(l.run.split(separator: "-").last ?? "")
+            ctx.draw(Text(label).font(.system(size: max(8, d * 0.36), weight: .bold)).foregroundColor(.black), at: c)
+            if let len = l.length {
+                ctx.draw(Text(CableLengths.text(len, units) + (l.lengthEstimated ? "" : "*")).font(.system(size: 10, weight: l.lengthEstimated ? .regular : .bold)).foregroundColor(.secondary),
+                         at: CGPoint(x: c.x, y: c.y - d / 2 - 8))
+            }
         }
     }
 
