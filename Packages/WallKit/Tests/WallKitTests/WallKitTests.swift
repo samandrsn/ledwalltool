@@ -299,6 +299,16 @@ final class WallKitTests: XCTestCase {
         XCTAssertEqual(Analysis.analyze(back).servers[p.servers[0].id]?.cells.count, 1)
     }
 
+    func testNovastarH5Cards() {
+        let a = ProcessorModel.novaH5_20RJ45.spec, b = ProcessorModel.novaH5_16RJ45Fiber.spec, c = ProcessorModel.novaH5_4Fiber.spec
+        XCTAssertEqual([a.directPorts, b.directPorts, c.directPorts], [20, 16, 32])
+        XCTAssertEqual([a.maxPixels, b.maxPixels, c.maxPixels], [13_000_000, 10_400_000, 20_800_000])
+        XCTAssertFalse(a.hasOptical)
+        XCTAssertEqual(b.opticalPorts * b.portsPerOptical, b.directPorts)
+        XCTAssertEqual(c.opticalPorts * c.portsPerOptical, c.directPorts)
+        XCTAssertTrue(ProcessorModel.byVendor.first { $0.0 == "Novastar" }!.1.contains(.novaH5_4Fiber))
+    }
+
     func testColorlightAndNewPanelsInCatalog() {
         let z6 = ProcessorModel.clZ6ProG2.spec
         XCTAssertTrue(z6.hasOptical)
