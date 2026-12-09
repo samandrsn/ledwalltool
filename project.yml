@@ -34,6 +34,11 @@ targets:
         LSMinimumSystemVersion: "14.0"
         NSPrincipalClass: NSApplication
         LSApplicationCategoryType: public.app-category.productivity
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: LED Wall Tool Project
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [org.samanderson.ledwalltool.project]
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: org.samanderson.ledwalltool.project
             UTTypeDescription: LED Wall Tool Project

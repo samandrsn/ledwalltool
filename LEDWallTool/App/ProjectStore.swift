@@ -118,6 +118,15 @@ final class ProjectStore: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.ledWallProject, .json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        load(url)
+    }
+
+    func openFile(_ url: URL) {
+        guard confirmDiscard() else { return }
+        load(url)
+    }
+
+    private func load(_ url: URL) {
         do { replace(try JSONDecoder().decode(LEDProject.self, from: Data(contentsOf: url)), url: url) }
         catch { alert("Couldn't open \(url.lastPathComponent)", error.localizedDescription) }
     }

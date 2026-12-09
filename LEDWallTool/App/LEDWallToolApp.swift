@@ -11,6 +11,8 @@ struct LEDWallToolApp: App {
                 .environmentObject(store)
                 .frame(minWidth: 1040, minHeight: 680)
                 .preferredColorScheme(.dark)
+                .onOpenURL { url in if url.isFileURL { store.openFile(url) } }
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])   // open files in this window, not a new one
         }
         .defaultSize(width: 1520, height: 940)
         .commands {
