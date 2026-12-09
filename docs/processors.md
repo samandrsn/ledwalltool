@@ -14,7 +14,7 @@ Processors are numbered **1, 2, 3…**. Distribution units are lettered per proc
 | Artfox | V-WiFi240s (4 ports, sending card built in), VP6-4K, VP10-4K |
 | Your own | Any processor, as a processor profile |
 
-The **H5** is modular, so each LED sending card is its own processor: H_20xRJ45 (20 ports, 13.0 M pixels), H_16xRJ45+2xfiber (16 ports and 2 OPT, 10.4 M) and H_4xfiber (4 OPT, 20.8 M, shown as 32 ports). Ports carry 650,000 px at 8-bit and 320,000 at 10-bit. Cards can't be combined on one screen, so use one processor per card. The H_4xfiber card's copy and backup modes aren't modeled.
+The **H5** is modular, so each LED sending card is its own processor: H_20xRJ45 (20 ports, 13.0 M pixels), H_16xRJ45+2xfiber (16 ports and 2 OPT, 10.4 M) and H_4xfiber (4 OPT, 20.8 M, shown as 32 ports). Ports carry 650,000 px at 8-bit and 320,000 at 10-bit. The H_4xfiber card's copy and backup modes aren't modeled.
 
 Colorlight figures use 655,360 px per Gigabit port at 60 Hz, 8-bit. The Z6 PRO-G2's 8.8 million pixel total is from Colorlight's site; the X-series totals come from distributor spec tables, so check them against your unit's spec sheet or make a processor profile with the exact numbers.
 
