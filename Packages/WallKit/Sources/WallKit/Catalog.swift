@@ -214,6 +214,7 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
     case bromptonSX40, bromptonS8, bromptonS4
     case novaVX4S, novaVX6S, novaVX400Pro, novaVX600Pro, novaVX1000Pro, novaVX2000Pro, novaVX16s
     case novaUHD, novaUHDJr, novaMX20, novaMX30, novaMX40Pro
+    case novaH5_20RJ45, novaH5_16RJ45Fiber, novaH5_4Fiber
     case clX2, clX4e, clX8m, clX16, clZ6ProG2
     case afVWiFi240s, afVP64K, afVP104K
     case custom
@@ -240,6 +241,14 @@ public enum ProcessorModel: String, Codable, CaseIterable, Identifiable, Sendabl
         case .novaMX20: return .init(vendor: "Novastar", name: "COEX MX20", maxInputW: 4096, maxInputH: 2160, maxPixels: 3_900_000, directPorts: 6, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaMX30: return .init(vendor: "Novastar", name: "COEX MX30", maxInputW: 4096, maxInputH: 2160, maxPixels: 6_500_000, directPorts: 10, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
         case .novaMX40Pro: return .init(vendor: "Novastar", name: "COEX MX40 Pro", maxInputW: 4096, maxInputH: 2160, maxPixels: 9_000_000, directPorts: 20, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true)
+        // H5 splicer, one entry per LED sending card (spec V1.13.0).
+        case .novaH5_20RJ45: return .init(vendor: "Novastar", name: "H5 (H_20xRJ45)", maxInputW: 4096, maxInputH: 2160, maxPixels: 13_000_000, directPorts: 20, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true,
+                                          modeOverrides: Self.uhdModes)
+        case .novaH5_16RJ45Fiber: return .init(vendor: "Novastar", name: "H5 (H_16xRJ45+2xfiber)", maxInputW: 4096, maxInputH: 2160, maxPixels: 10_400_000, directPorts: 16, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true,
+                                                opticalPorts: 2, portsPerOptical: 8, opticalBackups: 0, converterName: "CVT10", modeOverrides: Self.uhdModes)
+        // Four 10G OPT outputs of 8 ports each, shown as 32 ports (independent mode).
+        case .novaH5_4Fiber: return .init(vendor: "Novastar", name: "H5 (H_4xfiber)", maxInputW: 4096, maxInputH: 2160, maxPixels: 20_800_000, directPorts: 32, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 650_000, halfAbove8Bit: true,
+                                          opticalPorts: 4, portsPerOptical: 8, opticalBackups: 0, converterName: "CVT10", modeOverrides: Self.uhdModes)
         // Colorlight: 655,360 px per 1G port at 60 Hz 8-bit. Totals from Colorlight's site where published
         // (Z6 PRO-G2 8.8 M), otherwise from distributor spec tables.
         case .clX2: return .init(vendor: "Colorlight", name: "X2", maxInputW: 2560, maxInputH: 2560, maxPixels: 1_300_000, directPorts: 2, trunks: 0, distributorName: "", portsPerDistributor: 0, portPixels: 655_360, halfAbove8Bit: true)
