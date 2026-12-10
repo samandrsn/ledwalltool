@@ -34,6 +34,8 @@ To share panels with your crew, use **Export ▸ Export My Panels…** and have 
 
 Click **+** beside **Walls**. In the inspector set its name, panel, **Columns**, **Rows** and rigging (ground stacked or flown). Rigging sets which corner auto-wiring starts from.
 
+Under **Rigging Hardware**, add the bases, bumpers or braces the wall uses: a name, one every how many columns, pieces per point and weight. You can also type exact columns (`1, 6, 12`). The count goes in the parts list, the weight goes into the wall's total, and each attach point gets a lettered tag in the 2D map's Structure layer and on the Structure & Build drawings.
+
 - **Curves & Hinges:** set every column hinge at once, enter a radius, or type a list of angles. Positive is concave (toward the audience), negative is convex.
 - **Placement:** attach the wall to another wall's top (a header), left or right edge (a wing or corner), or place it freely.
 - **Cut-outs:** in the 2D Map's **Structure** layer, click or drag across panels to remove them.

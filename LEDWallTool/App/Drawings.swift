@@ -401,6 +401,14 @@ enum Drawings {
         s.text("\(a > 0 ? "+" : "")\(fmt(a))°", c, 6.5 * k, bold: true, color: .white, align: .center, vcenter: true)
     }
 
+    static func rigLetter(_ i: Int) -> String { String(UnicodeScalar(UInt8(65 + i % 26))) }
+
+    static func rigTag(_ s: Sheet, _ c: CGPoint, _ letter: String) {
+        let k = s.k
+        s.rect(CGRect(x: c.x - 5.5 * k, y: c.y - 5 * k, width: 11 * k, height: 10 * k), fill: NSColor(red: 0.12, green: 0.27, blue: 0.55, alpha: 1), stroke: nil, radius: 2)
+        s.text(letter, c, 6.5 * k, bold: true, color: .white, align: .center, vcenter: true)
+    }
+
     static func sideNote(_ wall: Wall, _ rear: Bool) -> String {
         rear ? "VIEWED FROM REAR (BUILD SIDE) — C1 AT RIGHT, MIRRORED FROM AUDIENCE VIEW" : "VIEWED FROM FRONT (AUDIENCE SIDE) — C1 AT LEFT"
     }
@@ -701,10 +709,31 @@ enum Drawings {
                      rows: rows.isEmpty ? [["—", "", "None", "Flat wall"]] : rows, rowHeight: 11 * k, fontSize: 7 * k)
         s.text("H = column hinge (H1 between C1 and C2). V = row hinge.", CGPoint(x: lx, y: ly + 10 * k), 6.3 * k, color: .darkGray)
 
+        // Rigging hardware: a lettered tag on each attach column, and a schedule.
+        let rig = wall.rigItems.filter { $0.quantity(wall) > 0 }
+        if !rig.isEmpty {
+            let row = wall.rigging == .flown ? wall.rows - 1 : 0
+            for (i, it) in rig.enumerated() {
+                let dx = (CGFloat(i) - CGFloat(rig.count - 1) / 2) * 13 * k
+                for c in it.attachColumns(wall) {
+                    let rr = g.rect(Cell(c, row))
+                    rigTag(s, CGPoint(x: rr.midX + dx, y: wall.rigging == .flown ? rr.minY + 7 * k : rr.maxY - 7 * k), rigLetter(i))
+                }
+            }
+            ly += 30 * k
+            s.text("RIGGING HARDWARE", CGPoint(x: lx, y: ly), 9 * k, bold: true)
+            ly += 8 * k
+            ly = s.table(CGPoint(x: lx, y: ly), width: legendW, columns: [("TAG", 0.5, .left), ("ITEM", 2.0, .left), ("QTY", 0.5, .right), ("COLUMNS", 1.4, .left)],
+                         rows: rig.enumerated().map { i, it in
+                             [rigLetter(i), it.name + (it.perPoint > 1 ? " (×\(it.perPoint))" : ""), "\(it.quantity(wall))", ranges(it.attachColumns(wall).map { $0 + 1 }, "C")]
+                         }, rowHeight: 11 * k, fontSize: 7 * k)
+            s.text(wall.rigging == .flown ? "Tags on the top row: hang points." : "Tags on the bottom row: base positions.", CGPoint(x: lx, y: ly + 10 * k), 6.3 * k, color: .darkGray)
+        }
+
         let info: [String] = [
             "\(spec.mfr) \(spec.name) · \(Int(spec.mmW))×\(Int(spec.mmH))×\(Int(spec.mmD)) mm",
             "\(wr.panelCount) panels\(wall.disabled.isEmpty ? "" : " (\(wall.disabled.count) removed)") · \(wall.rigging.label)",
-            "Weight \(F.weight(wr.kg)) (\(fmt(kgPer)) kg per panel incl. hardware)",
+            "Weight \(F.weight(wr.kg)) (\(fmt(kgPer)) kg per panel incl. hardware" + (wall.rigKg > 0 ? ", \(F.weight(wall.rigKg)) rigging)" : ")"),
             wall.attach.map { a in "Attached to \(p.walls.first { $0.id == a.wallID }?.name ?? "?") \(a.edge.label.lowercased()) at \(fmt(a.angle))°" }
                 ?? "Position X \(fmt1(wall.position.x)) m, Z \(fmt1(wall.position.z)) m, yaw \(fmt(wall.yaw))°",
             "Max power \(F.kw(wr.wMax)) · \(wr.powerRuns.count) circuits · \(wr.dataRuns.count) data runs",

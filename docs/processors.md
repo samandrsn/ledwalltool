@@ -63,7 +63,9 @@ Each section:
 - uses its own processor's port limit and port names (1A-…, 2A-…, 3A-…)
 - gets its own spot on that processor's input canvas, placed in the first free space
 
-For a quick even split, use **Split Across Processors** in the wall inspector (left/right into 2–4, or top/bottom into 2–3). Each section then has its own processor, canvas position and **Return to Main Processor** button in the inspector.
+For a quick even split, use **Split Wall** in the wall inspector (left/right into 2–4, or top/bottom into 2–3). Each section then has its own processor, canvas position and **Return to Main Processor** button in the inspector.
+
+If a wall is too tall or wide for the canvas but the processor has the pixels, use **Split Wall ▸ Inside One Canvas** instead. The pieces stay on the same processor and each gets its own spot on the canvas, the way you'd map it in the processor. Wiring, ports and paperwork still treat it as one wall. **Merge Back Into S1** puts a piece back.
 
 You can also right-click a data run in the bottom bar and choose **Move Run to Processor**.
 

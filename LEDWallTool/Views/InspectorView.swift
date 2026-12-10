@@ -222,12 +222,32 @@ struct WallInspector: View {
                 NumberField(label: "Extra per panel", value: $wall.extraKgPerPanel, unit: "kg")
             } header: { Text("Wall") } footer: { Text("Extra weight covers frames, bumpers and curve blocks. Rigging sets where auto-wiring starts.") }
 
+            Section {
+                ForEach(Binding(get: { wall.rigItems }, set: { wall.rigHardware = $0.isEmpty ? nil : $0 })) { $item in
+                    RigItemRow(item: $item, wall: wall) {
+                        let rest = wall.rigItems.filter { $0.id != item.id }
+                        wall.rigHardware = rest.isEmpty ? nil : rest
+                    }
+                }
+                Button {
+                    // Start from the last piece used anywhere in the project, since most shows reuse one system.
+                    let last = (wall.rigItems + store.project.walls.flatMap(\.rigItems)).last
+                    var it = RigItem(name: last?.name ?? (wall.rigging == .flown ? "Flying bumper" : "Ground stack base"),
+                                     every: last?.every ?? 2, perPoint: last?.perPoint ?? 1, kg: last?.kg ?? 0)
+                    it.id = UUID()
+                    wall.rigHardware = wall.rigItems + [it]
+                } label: { Label("Add Rigging Hardware", systemImage: "plus") }
+            } header: { Text("Rigging Hardware") } footer: {
+                Text(wall.rigging == .flown ? "Hangs from the top row. Counts go in the parts list, and attach points show on the Structure drawings."
+                                            : "Sits under the bottom row. Counts go in the parts list, and attach points show on the Structure drawings.")
+            }
+
             if let wr {
                 Section("Summary") {
                     LabeledContent("Size", value: "\(F.length(wr.widthM, units)) × \(F.length(wr.heightM, units))")
                     LabeledContent("Resolution", value: "\(wr.resW) × \(wr.resH)")
                     LabeledContent("Panels", value: "\(wr.panelCount)\(wall.disabled.isEmpty ? "" : " (\(wall.disabled.count) removed)")")
-                    LabeledContent("Weight", value: F.weight(wr.kg))
+                    LabeledContent("Weight", value: F.weight(wr.kg) + (wall.rigKg > 0 ? " (\(F.weight(wall.rigKg)) rigging)" : ""))
                     LabeledContent("Power max / typical", value: "\(F.kw(wr.wMax)) / \(F.kw(wr.wAvg))")
                     LabeledContent("Data", value: "\(wr.dataRuns.count) ports · ≤\(wr.dataCap) per port")
                     LabeledContent("Power", value: "\(wr.powerRuns.count) circuits · ≤\(wr.powerCap) per circuit" + (wr.fer > 1 ? " · \(wr.fer)-fer, ≤\(wr.legCap)/chain" : ""))
@@ -351,7 +371,7 @@ struct WallInspector: View {
         let feeds = wall.feeds
         let multi = feeds.count > 1
         Section {
-            processorPicker(multi ? "Main processor" : "Processor", Binding(get: { wall.processorID }, set: { wall.processorID = $0 }), place: wall.id)
+            processorPicker(multi ? "Main processor" : "Processor", Binding(get: { wall.processorID }, set: { wall.setMainProcessor($0) }), place: wall.id)
             if !(multi && feeds[0].isEmpty) {
                 IntField(label: "Canvas X", value: $wall.canvasX, unit: "px")
                 IntField(label: "Canvas Y", value: $wall.canvasY, unit: "px")
@@ -364,11 +384,15 @@ struct WallInspector: View {
                 Section("Top / Bottom") {
                     ForEach(2...3, id: \.self) { n in Button("\(n) Processors") { store.splitWall(wall.id, into: n, axis: .rows) } }
                 }
+                Section("Inside One Canvas") {
+                    ForEach(2...4, id: \.self) { n in Button("\(n) Pieces Left / Right") { store.splitWall(wall.id, into: n, axis: .columns, sameProcessor: true) } }
+                    ForEach(2...3, id: \.self) { n in Button("\(n) Pieces Top / Bottom") { store.splitWall(wall.id, into: n, axis: .rows, sameProcessor: true) } }
+                }
                 if multi {
                     Divider()
                     Button("All Panels Back to Main Processor") { store.splitWall(wall.id, into: 1, axis: .columns) }
                 }
-            } label: { Label(multi ? "Quick Split (replaces zones)" : "Split Across Processors", systemImage: "rectangle.split.2x1") }
+            } label: { Label(multi ? "Quick Split (replaces zones)" : "Split Wall", systemImage: "rectangle.split.2x1") }
             .disabled(wall.cols < 2 && wall.rows < 2)
         } header: { Text(multi ? "Data — \(feeds[0].tag) Main" : "Data") } footer: {
             Text("To give any panels or data runs to another processor or distro, paint them in the 2D Map's Processors layer, or right-click a run.")
@@ -387,7 +411,7 @@ struct WallInspector: View {
                 IntField(label: "Canvas Y", value: zoneBinding(zid, \.canvasY, 0), unit: "px")
                 feedSummary(f)
                 Button(role: .destructive) { store.assign(f.cells, wall: wall.id, to: wall.processorID) } label: {
-                    Label("Return to Main Processor", systemImage: "arrow.uturn.backward")
+                    Label(f.processorID == wall.processorID ? "Merge Back Into \(wall.feeds[0].tag)" : "Return to Main Processor", systemImage: "arrow.uturn.backward")
                 }
             } header: { Text("\(f.tag) · \(store.project.processors.first { $0.id == f.processorID }?.name ?? "No processor")") }
         }
@@ -776,4 +800,44 @@ struct PanelTypeInspector: View {
 
 extension String {
     func ifEmpty(_ s: String) -> String { isEmpty ? s : self }
+}
+
+/// One piece of rigging hardware in the wall inspector.
+struct RigItemRow: View {
+    @Binding var item: RigItem
+    let wall: Wall
+    let onDelete: () -> Void
+    @State private var columnsText = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                TextField("Name", text: $item.name, prompt: Text("ProX XTP-GSLED7X300BLK"))
+                Button(role: .destructive, action: onDelete) { Image(systemName: "trash") }.buttonStyle(.borderless).help("Remove")
+            }
+            IntField(label: "Every", value: $item.every, unit: "columns", range: 1...100, stepper: true)
+                .disabled(item.columns != nil)
+            IntField(label: "Per point", value: $item.perPoint, unit: "pcs", range: 1...20, stepper: true)
+            NumberField(label: "Weight each", value: $item.kg, unit: "kg")
+            LabeledContent("Columns") {
+                TextField("Columns", text: $columnsText, prompt: Text("Auto"))
+                    .labelsHidden()
+                    .onSubmit(commitColumns)
+            }
+            Text("\(item.quantity(wall)) pcs at C" + item.attachColumns(wall).map { "\($0 + 1)" }.joined(separator: ", C"))
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+        }
+        .padding(.vertical, 2)
+        .onAppear(perform: syncColumns)
+        .onChange(of: item.columns) { _, _ in syncColumns() }
+    }
+
+    private func syncColumns() { columnsText = item.columns.map { $0.map { "\($0 + 1)" }.joined(separator: ", ") } ?? "" }
+
+    /// "1, 4, 8" (1-based, as on the drawings) sets the columns by hand; empty goes back to even spacing.
+    private func commitColumns() {
+        let n = columnsText.split(whereSeparator: { $0 == "," || $0 == " " }).compactMap { Int($0) }.filter { (1...wall.cols).contains($0) }
+        item.columns = n.isEmpty ? nil : n.map { $0 - 1 }
+        syncColumns()
+    }
 }

@@ -252,7 +252,7 @@ public enum Analysis {
             for f in feeds { for c in f.cells { feedOf[c] = f.index } }
             for (i, r) in dResolved.enumerated() {
                 if r.run.cells.contains(where: { (feedOf[$0] ?? 0) != r.feed }) {
-                    add(.error, "\(wall.name): data run \(i + 1) crosses from section \(feeds[r.feed].tag) into another processor's section", wall: wall.id, kind: .data)
+                    add(.error, "\(wall.name): data run \(i + 1) crosses from section \(feeds[r.feed].tag) into another section", wall: wall.id, kind: .data)
                 }
             }
             for (kind, runs) in [(WiringKind.data, dRuns), (.power, pRuns)] {
@@ -277,7 +277,7 @@ public enum Analysis {
                 wall: wall, spec: spec, panelCount: count, pixels: count * panelPx,
                 resW: wall.cols * spec.pxW, resH: wall.rows * spec.pxH,
                 widthM: Double(wall.cols) * spec.mmW / 1000, heightM: Double(wall.rows) * spec.mmH / 1000,
-                kg: Double(count) * (spec.kg + wall.extraKgPerPanel), wMax: Double(count) * spec.wMax, wAvg: Double(count) * spec.wAvg,
+                kg: Double(count) * (spec.kg + wall.extraKgPerPanel) + wall.rigKg, wMax: Double(count) * spec.wMax, wAvg: Double(count) * spec.wAvg,
                 dataCap: dataCap, dataCaps: dataCaps, feeds: feeds, powerCap: powerCap, fer: fer, legCap: legCap,
                 dataRuns: dResolved.map { DataRun(cells: $0.run.cells, explicitPort: $0.run.port, pixels: $0.run.cells.count * panelPx,
                                                   feed: $0.feed, processorID: feeds[safe: $0.feed]?.processorID) },

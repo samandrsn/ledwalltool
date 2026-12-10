@@ -121,6 +121,37 @@ public enum Rigging: String, Codable, CaseIterable, Identifiable, Sendable {
     public var label: String { self == .ground ? "Ground Stacked" : "Flown" }
 }
 
+/// Rigging hardware on a wall: a ground stack base, a flown bumper, a brace. It sits under the bottom row
+/// when the wall is ground stacked and on the top row when it's flown, at a set of columns.
+public struct RigItem: Codable, Hashable, Identifiable, Sendable {
+    public var id = UUID()
+    public var name: String
+    /// One attach point every this many columns, starting at the first column, plus one at the last.
+    public var every: Int
+    /// Pieces at each attach point.
+    public var perPoint: Int
+    /// Weight of one piece.
+    public var kg: Double
+    /// Attach columns set by hand (0-based); nil = spaced by `every`.
+    public var columns: [Int]?
+
+    public init(name: String, every: Int = 2, perPoint: Int = 1, kg: Double = 0, columns: [Int]? = nil) {
+        self.name = name; self.every = every; self.perPoint = perPoint; self.kg = kg; self.columns = columns
+    }
+
+    /// The columns this piece attaches at, skipping columns with every panel removed.
+    public func attachColumns(_ wall: Wall) -> [Int] {
+        let used = (0..<wall.cols).filter { c in (0..<wall.rows).contains { wall.isEnabled(Cell(c, $0)) } }
+        if let columns { return Array(Set(columns)).sorted().filter(used.contains) }
+        guard let first = used.first, let last = used.last else { return [] }
+        var out = Array(stride(from: first, through: last, by: max(1, every)))
+        if out.last != last { out.append(last) }
+        return out.filter(used.contains)
+    }
+
+    public func quantity(_ wall: Wall) -> Int { attachColumns(wall).count * max(1, perPoint) }
+}
+
 public struct Vec3: Codable, Hashable, Sendable {
     public var x: Double, y: Double, z: Double
     public init(_ x: Double, _ y: Double, _ z: Double) { self.x = x; self.y = y; self.z = z }
@@ -203,6 +234,8 @@ public struct Wall: Codable, Identifiable, Hashable, Sendable {
     public var rigging: Rigging = .ground
     /// Frames, bumpers, curve blocks.
     public var extraKgPerPanel = 0.0
+    /// Ground stack and flying hardware, counted per attach point.
+    public var rigHardware: [RigItem]?
     public var processorID: UUID?
     public var canvasX = 0
     public var canvasY = 0
@@ -308,6 +341,16 @@ public struct Wall: Codable, Identifiable, Hashable, Sendable {
         zones![i].canvasX = x; zones![i].canvasY = y
     }
 
+    /// Changes the wall's own processor. Pieces split inside the old processor's canvas come along with it.
+    public mutating func setMainProcessor(_ id: UUID?) {
+        migrateSplit()
+        if let old = processorID, var zs = zones {
+            for i in zs.indices where zs[i].processorID == old { zs[i].processorID = id }
+            zones = zs
+        }
+        processorID = id
+    }
+
     /// Hands panels to a processor: the wall's own processor takes them back, any other gets (or grows) its zone.
     public mutating func assign(_ cells: Set<Cell>, to processor: UUID?) {
         migrateSplit()
@@ -320,6 +363,10 @@ public struct Wall: Codable, Identifiable, Hashable, Sendable {
         zs.removeAll { $0.cells.isEmpty }
         zones = zs.isEmpty ? nil : zs
     }
+
+    public var rigItems: [RigItem] { rigHardware ?? [] }
+    /// Weight of all rigging hardware on this wall.
+    public var rigKg: Double { rigItems.reduce(0) { $0 + Double($1.quantity(self)) * $1.kg } }
 
     public func isEnabled(_ cell: Cell) -> Bool { !disabled.contains(cell) }
     public var panelCount: Int { cols * rows - disabled.count }
