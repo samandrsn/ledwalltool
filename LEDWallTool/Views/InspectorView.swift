@@ -305,9 +305,9 @@ struct WallInspector: View {
                     NumberField(label: a.edge == .top ? "Tilt" : "Corner angle", value: Binding(get: { a.angle }, set: { wall.attach?.angle = $0 }), unit: "°")
                     NumberField(label: a.edge == .top ? "Column offset" : "Height offset", value: Binding(get: { a.offset }, set: { wall.attach?.offset = $0 }), unit: a.edge == .top ? "cols" : "m")
                 } else {
-                    DistanceField(label: "X", meters: $wall.position.x)
-                    DistanceField(label: "Y (height)", meters: $wall.position.y)
-                    DistanceField(label: "Z (depth)", meters: $wall.position.z)
+                    DistanceField(label: "Across (X)", meters: $wall.position.x)
+                    DistanceField(label: "Height (Y)", meters: $wall.position.y)
+                    DistanceField(label: "Downstage (Z)", meters: $wall.position.z)
                     NumberField(label: "Yaw", value: $wall.yaw, unit: "°")
                     NumberField(label: "Pitch", value: $wall.pitch, unit: "°")
                     NumberField(label: "Roll", value: $wall.roll, unit: "°")
@@ -315,6 +315,8 @@ struct WallInspector: View {
             } header: { Text("Placement") } footer: {
                 if let a = wall.attach {
                     Text(a.edge == .top ? "Headers follow the parent wall's curve. Tilt + leans toward the audience." : "Corner + is concave (inside), − convex (outside); 90° is a square corner.")
+                } else {
+                    Text("Measured from the 0, 0, 0 mark on the 3D floor to the wall's bottom-left front corner, as seen from the audience (the yellow dot when it's selected). + X is to the audience's right, + Z is toward the audience.")
                 }
             }
 

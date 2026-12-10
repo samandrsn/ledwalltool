@@ -58,6 +58,9 @@ struct LEDSceneView: NSViewRepresentable {
         private var roomPath: String?
 
         private let personNode = Coordinator.person()
+        /// Floor grid in 1 m or 1 ft squares, rebuilt when the units change.
+        private let floorNode = SCNNode()
+        private var floorUnits: UnitSystem?
 
         override init() {
             super.init()
@@ -73,7 +76,8 @@ struct LEDSceneView: NSViewRepresentable {
             let back = SCNNode(); back.light = SCNLight(); back.light?.type = .directional; back.light?.intensity = 350
             back.eulerAngles = SCNVector3(-0.6, .pi + 0.4, 0)
             [amb, key, back].forEach(scene.rootNode.addChildNode)
-            scene.rootNode.addChildNode(Self.floor())
+            scene.rootNode.addChildNode(floorNode)
+            scene.rootNode.addChildNode(Self.originMarker())
             scene.rootNode.addChildNode(personNode)
             scene.rootNode.addChildNode(builder.root)
             scene.rootNode.addChildNode(roomNode)
@@ -81,6 +85,11 @@ struct LEDSceneView: NSViewRepresentable {
 
         func update(_ input: SceneInput) {
             self.input = input
+            if floorUnits != input.project.settings.units {
+                floorUnits = input.project.settings.units
+                floorNode.childNodes.forEach { $0.removeFromParentNode() }
+                floorNode.addChildNode(Self.floor(input.project.settings.units))
+            }
             personNode.isHidden = !input.options.person
             builder.update(input)
             updateRoom(input.project.room)
@@ -91,17 +100,38 @@ struct LEDSceneView: NSViewRepresentable {
             }
         }
 
-        static func floor() -> SCNNode {
-            var v: [SCNVector3] = []
-            for i in -50...50 {
-                let f = CGFloat(i)
-                v += [SCNVector3(f, 0, -50), SCNVector3(f, 0, 50), SCNVector3(-50, 0, f), SCNVector3(50, 0, f)]
+        /// Grid lines every 1 m (or 1 ft), a brighter line every 5 m (or 10 ft), brightest through 0, 0, 0.
+        static func floor(_ units: UnitSystem) -> SCNNode {
+            let step = CableLengths.unit(units), major = units == .metric ? 5 : 10
+            let n = Int((50 / step).rounded()), extent = Double(n) * step
+            var pts: [SIMD3<Double>] = [], cols: [NSColor] = []
+            for i in -n...n {
+                let f = Double(i) * step
+                let c = NSColor(white: i == 0 ? 0.5 : i % major == 0 ? 0.3 : 0.17, alpha: 1)
+                pts += [SIMD3(f, 0, -extent), SIMD3(f, 0, extent), SIMD3(-extent, 0, f), SIMD3(extent, 0, f)]
+                cols += [c, c, c, c]
             }
-            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: v)],
-                                elements: [SCNGeometryElement(indices: (0..<Int32(v.count)).map { $0 }, primitiveType: .line)])
-            g.firstMaterial?.diffuse.contents = NSColor(white: 0.2, alpha: 1)
-            g.firstMaterial?.lightingModel = .constant
-            return SCNNode(geometry: g)
+            return SceneBuilder.lines(pts, colors: cols)
+        }
+
+        /// The point every X / Y / Z is measured from: axis arrows (X red, Y green, Z blue toward the audience) and a tag.
+        static func originMarker() -> SCNNode {
+            let n = SCNNode()
+            let x = NSColor(red: 0.95, green: 0.3, blue: 0.3, alpha: 1), y = NSColor(red: 0.35, green: 0.85, blue: 0.4, alpha: 1)
+            let z = NSColor(red: 0.35, green: 0.55, blue: 1, alpha: 1)
+            n.addChildNode(SceneBuilder.lines([SIMD3(0, 0.004, 0), SIMD3(0.7, 0.004, 0), SIMD3(0, 0.004, 0), SIMD3(0, 0.7, 0), SIMD3(0, 0.004, 0), SIMD3(0, 0.004, 0.7)],
+                                              colors: [x, x, y, y, z, z]))
+            let dot = SCNNode(geometry: SCNSphere(radius: 0.03))
+            dot.geometry?.firstMaterial?.diffuse.contents = NSColor.white
+            dot.geometry?.firstMaterial?.lightingModel = .constant
+            n.addChildNode(dot)
+            for (text, pos, col) in [("0, 0, 0", SIMD3<Float>(0, 0.16, 0), NSColor.white), ("X", SIMD3(0.8, 0.03, 0), x),
+                                     ("Y", SIMD3(0, 0.8, 0), y), ("Z", SIMD3(0, 0.03, 0.8), z)] {
+                let t = SceneBuilder.tag(text, height: text.count > 1 ? 0.1 : 0.09, color: col, background: text.count > 1 ? NSColor(white: 0, alpha: 0.6) : nil)
+                t.simdPosition = pos
+                n.addChildNode(t)
+            }
+            return n
         }
 
         /// 1.8 m figure downstage for scale.

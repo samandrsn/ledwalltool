@@ -26,10 +26,10 @@ struct EquipmentInspector: View {
                     Text(item.placed ? "Placed in the set. Cable lengths are measured from here."
                                      : "At a default spot behind the wall it feeds. Drag it in the 3D view, or type a position.")
                 }
-                Section("Position") {
+                Section {
                     NumberField(label: "Across (X)", value: axis(item, \.x), unit: unitName)
                     NumberField(label: "Height (Y)", value: axis(item, \.y), unit: unitName)
-                    NumberField(label: "Upstage / down (Z)", value: axis(item, \.z), unit: unitName)
+                    NumberField(label: "Downstage (Z)", value: axis(item, \.z), unit: unitName)
                     NumberField(label: "Rotation", value: Binding(get: { item.item.yaw }, set: { store.move(item, to: item.item.position, yaw: $0) }), unit: "°")
                     if item.placed {
                         if item.kind == .powerDistro || item.kind == .other {
@@ -38,6 +38,8 @@ struct EquipmentInspector: View {
                             Button("Back to Default Position") { store.removeEquipment(id) }
                         }
                     }
+                } header: { Text("Position") } footer: {
+                    Text("Measured from the 0, 0, 0 mark on the 3D floor to the center of the gear's base. + X is to the audience's right, + Z is toward the audience.")
                 }
                 if item.kind == .powerDistro {
                     Section {

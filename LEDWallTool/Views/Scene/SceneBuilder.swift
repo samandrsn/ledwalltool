@@ -129,6 +129,18 @@ final class SceneBuilder {
                 }
             }
             node.addChildNode(lines(pts, colors: Array(repeating: .white, count: pts.count)))
+            // The corner X / Y / Z measure to (free-standing walls; attached ones follow their parent).
+            if wall.attach == nil {
+                let p = g.colFrames[0].apply(SIMD3(0, 0, 0))
+                let dot = SCNNode(geometry: SCNSphere(radius: 0.035))
+                dot.geometry?.firstMaterial?.diffuse.contents = NSColor.systemYellow
+                dot.geometry?.firstMaterial?.lightingModel = .constant
+                dot.simdPosition = SIMD3<Float>(Float(p.x), Float(p.y), Float(p.z))
+                node.addChildNode(dot)
+                let t = tag("Position point", height: 0.09, color: .black, background: .systemYellow)
+                t.simdPosition = SIMD3<Float>(Float(p.x), Float(p.y) - 0.13, Float(p.z) + 0.05)
+                node.addChildNode(t)
+            }
         }
 
         // Run paths across the LED face, start dot on each.
