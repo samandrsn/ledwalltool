@@ -520,7 +520,7 @@ enum Drawings {
         let info: [String] = [
             "\(spec.mfr) \(spec.name)",
             "\(wall.cols) × \(wall.rows) = \(wr.panelCount) panels · \(wr.resW)×\(wr.resH) px",
-            "\(F.length(wr.widthM, set.units)) W × \(F.length(wr.heightM, set.units)) H · \(F.weight(wr.kg))",
+            "\(F.length(wr.widthM, set.units)) W × \(F.length(wr.heightM, set.units)) H · \(F.weight(wr.kg, p.settings.units))",
             kind == .data ? (wall.isSplit ? "Processors: " + wr.feeds.map { f in "\(f.tag) \(p.processors.first { $0.id == f.processorID }?.name ?? "—")" }.joined(separator: ", ")
                                           : "\(proc?.name ?? "No processor") · \(proc?.spec.name ?? "")") + " · ≤\(wr.dataCap) pnl/port @ \(fmt(set.frameRate)) Hz"
                           : "Max \(F.kw(wr.wMax)) · \(F.amps(wr.wMax / set.voltage.volts)) @ \(Int(set.voltage.volts)) V · ≤\(wr.powerCap) pnl/circuit",
@@ -671,7 +671,7 @@ enum Drawings {
         for c in 0..<wall.cols {
             let n = (0..<wall.rows).filter { wall.isEnabled(Cell(c, $0)) }.count
             let kg = Double(n) * kgPer
-            s.text(units == .metric ? "\(Int(kg.rounded())) kg" : "\(Int((kg * 2.20462).rounded())) lb", CGPoint(x: g.rect(Cell(c, 0)).midX, y: g.oy + g.height + 9 * k), 6 * k, color: .darkGray, align: .center)
+            s.text(fmtWeight(kg, units), CGPoint(x: g.rect(Cell(c, 0)).midX, y: g.oy + g.height + 9 * k), 6 * k, color: .darkGray, align: .center)
         }
         let rigY = wall.rigging == .flown ? g.oy - 16 * k : g.oy + g.height + 1 * k
         s.text(wall.rigging == .flown ? "▼ FLOWN — RIGGED FROM TOP ROW" : "▲ GROUND STACKED", CGPoint(x: g.ox, y: rigY), 6.5 * k, bold: true, color: .darkGray)
@@ -733,9 +733,9 @@ enum Drawings {
         let info: [String] = [
             "\(spec.mfr) \(spec.name) · \(Int(spec.mmW))×\(Int(spec.mmH))×\(Int(spec.mmD)) mm",
             "\(wr.panelCount) panels\(wall.disabled.isEmpty ? "" : " (\(wall.disabled.count) removed)") · \(wall.rigging.label)",
-            "Weight \(F.weight(wr.kg)) (\(fmt(kgPer)) kg per panel incl. hardware" + (wall.rigKg > 0 ? ", \(F.weight(wall.rigKg)) rigging)" : ")"),
+            "Weight \(F.weight(wr.kg, p.settings.units)) (\(fmtWeight(kgPer, units)) per panel incl. hardware" + (wall.rigKg > 0 ? ", \(F.weight(wall.rigKg, p.settings.units)) rigging)" : ")"),
             wall.attach.map { a in "Attached to \(p.walls.first { $0.id == a.wallID }?.name ?? "?") \(a.edge.label.lowercased()) at \(fmt(a.angle))°" }
-                ?? "Position X \(fmt1(wall.position.x)) m, Z \(fmt1(wall.position.z)) m, yaw \(fmt(wall.yaw))°",
+                ?? "Position X \(F.length(wall.position.x, units)), Z \(F.length(wall.position.z, units)), yaw \(fmt(wall.yaw))°",
             "Max power \(F.kw(wr.wMax)) · \(wr.powerRuns.count) circuits · \(wr.dataRuns.count) data runs",
         ]
         infoBox(s, info, x: lx, bottom: a.maxY - stripH - 4 * k, width: legendW)
@@ -775,7 +775,7 @@ enum Drawings {
         let sx = a.minX + tableW + 20 * k, sw = a.width - tableW - 20 * k
         s.text("TOTALS", CGPoint(x: sx, y: a.minY + 44 * k), 9 * k, bold: true)
         s.table(CGPoint(x: sx, y: a.minY + 52 * k), width: sw, columns: [("ITEM", 1.4, .left), ("VALUE", 1.6, .right)], rows: [
-            ["Panels", "\(panels)"], ["Pixels", F.mp(px)], ["Weight", F.weight(kg)],
+            ["Panels", "\(panels)"], ["Pixels", F.mp(px)], ["Weight", F.weight(kg, p.settings.units)],
             ["Power max", F.kw(wMax)], ["Power typical", F.kw(wAvg)], ["Heat (typ.)", "\(Int(wAvg * 3.412).formatted()) BTU/h"],
             ["120 V 1Φ", F.amps(Analysis.amps(wMax, .single120))], ["208 V 1Φ", F.amps(Analysis.amps(wMax, .single208))],
             ["208 V 3Φ /leg", F.amps(Analysis.amps(wMax, .threePhase208))], ["400 V 3Φ /leg", F.amps(Analysis.amps(wMax, .threePhase400))],
@@ -844,7 +844,7 @@ enum Drawings {
             ["Processors", Dictionary(grouping: p.processors, by: \.spec.name).sorted { $0.key < $1.key }
                 .map { "\($0.value.count) × \($0.key)" }.joined(separator: ", ").ifEmpty("—")],
             ["Data runs", "\(t.dataRuns)"], ["Circuits", "\(t.circuits) × \(Int(p.settings.breakerAmps)) A \(p.settings.voltage.label)"],
-            ["Weight", F.weight(t.kg)], ["Power", "max \(F.kw(t.wMax)) · typical \(F.kw(t.wAvg))"],
+            ["Weight", F.weight(t.kg, p.settings.units)], ["Power", "max \(F.kw(t.wMax)) · typical \(F.kw(t.wAvg))"],
             ["Signal", "\(fmt(p.settings.frameRate)) Hz · \(p.settings.bitDepth)-bit"],
         ], rowHeight: 13 * k, fontSize: 8 * k)
         s.text("GENERAL NOTES", CGPoint(x: rx, y: y2 + 24 * k), 10 * k, bold: true)
@@ -895,7 +895,7 @@ enum Drawings {
             let col = NSColor(hex: wall.colorHex)
             let where_ = wall.isSplit ? "split \(wr.feeds.map(\.tag).joined(separator: "/"))" : "at \(wall.canvasX),\(wall.canvasY)"
             box(CGRect(x: colX[2], y: y, width: colW, height: 58 * k), wall.name,
-                ["\(wall.cols)×\(wall.rows) \(wr.spec.name)", "\(wr.resW)×\(wr.resH) \(where_) · \(wr.dataRuns.count) ports (\(range))", "\(wr.powerRuns.count) circuits · \(F.weight(wr.kg))"], col)
+                ["\(wall.cols)×\(wall.rows) \(wr.spec.name)", "\(wr.resW)×\(wr.resH) \(where_) · \(wr.dataRuns.count) ports (\(range))", "\(wr.powerRuns.count) circuits · \(F.weight(wr.kg, p.settings.units))"], col)
             for pid in wall.processorIDs {
                 let n = wr.dataRuns.filter { $0.processorID == pid }.count
                 if let an = anchors[pid.uuidString] { s.curve(from: an, to: CGPoint(x: colX[2], y: y + 29 * k), color: col, width: 1 + min(5, CGFloat(n) / 4)) }

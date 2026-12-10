@@ -206,7 +206,7 @@ struct StatusBar: View {
             HStack(spacing: 18) {
                 stat("Panels", t.panels.formatted())
                 stat("Pixels", F.mp(t.pixels))
-                stat("Weight", F.weight(t.kg))
+                stat("Weight", F.weight(t.kg, s.units))
                 stat("Max", F.kw(t.wMax))
                 stat("Typ", F.kw(t.wAvg))
                 stat("@ \(Int(s.voltage.volts)) V", F.amps(t.wMax / s.voltage.volts))
@@ -218,7 +218,7 @@ struct StatusBar: View {
             }
             HStack(spacing: 14) {
                 stat("Panels", t.panels.formatted())
-                stat("Weight", F.weight(t.kg))
+                stat("Weight", F.weight(t.kg, s.units))
                 stat("Max", F.kw(t.wMax))
                 stat("@ \(Int(s.voltage.volts)) V", F.amps(t.wMax / s.voltage.volts))
                 stat("Circuits", "\(t.circuits)")

@@ -65,7 +65,7 @@ enum Exporters {
         var rows = [["Section", "Item", "Detail", "Panels", "Pixels", "Load %", "Watts max", "Amps", "Phase"]]
         for w in p.walls {
             guard let wr = rep.walls[w.id] else { continue }
-            rows.append(["Wall", w.name, "\(w.cols)x\(w.rows) \(wr.spec.mfr) \(wr.spec.name); \(wr.resW)x\(wr.resH); \(F.weight(wr.kg))", "\(wr.panelCount)", "\(wr.pixels)", "", "\(Int(wr.wMax))", "", ""])
+            rows.append(["Wall", w.name, "\(w.cols)x\(w.rows) \(wr.spec.mfr) \(wr.spec.name); \(wr.resW)x\(wr.resH); \(F.weight(wr.kg, p.settings.units))", "\(wr.panelCount)", "\(wr.pixels)", "", "\(Int(wr.wMax))", "", ""])
             for r in wr.dataRuns { rows.append(["Data", w.name, r.label, "\(r.cells.count)", "\(r.pixels)", String(format: "%.1f", r.loadPercent), "", "", ""]) }
             for r in wr.powerRuns { rows.append(["Power", w.name, r.label, "\(r.cells.count)", "", "", "\(Int(r.watts))", String(format: "%.2f", r.amps), r.phase ?? ""]) }
         }

@@ -441,3 +441,12 @@ public enum Analysis {
 
 public func fmt(_ v: Double) -> String { v.rounded() == v ? String(Int(v)) : String(format: "%.2f", v).replacingOccurrences(of: #"0+$"#, with: "", options: .regularExpression) }
 public func fmt1(_ v: Double) -> String { String(format: "%.1f", v) }
+
+public let lbPerKg = 2.20462
+
+/// "1,167 lb" or "529 kg", by the project's units. Small weights keep a decimal ("13.9 lb").
+public func fmtWeight(_ kg: Double, _ u: UnitSystem) -> String {
+    let v = u == .imperial ? kg * lbPerKg : kg
+    let n = v >= 100 ? Int(v.rounded()).formatted() : fmt((v * 10).rounded() / 10)
+    return "\(n) \(u == .imperial ? "lb" : "kg")"
+}

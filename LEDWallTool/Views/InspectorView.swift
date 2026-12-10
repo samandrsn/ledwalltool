@@ -100,6 +100,28 @@ struct CommitField: View {
     private func format(_ v: Double) -> String { integer ? String(Int(v.rounded())) : fmt((v * 1000).rounded() / 1000) }
 }
 
+/// A weight entered in pounds or kilograms, by the project's units. Stored in kilograms.
+struct WeightField: View {
+    @EnvironmentObject private var store: ProjectStore
+    let label: String
+    @Binding var kg: Double
+    var body: some View {
+        let lb = store.project.settings.units == .imperial
+        NumberField(label: label, value: Binding(get: { lb ? (kg * lbPerKg * 100).rounded() / 100 : kg }, set: { kg = lb ? $0 / lbPerKg : $0 }), unit: lb ? "lb" : "kg")
+    }
+}
+
+/// A distance entered in feet or meters, by the project's units. Stored in meters.
+struct DistanceField: View {
+    @EnvironmentObject private var store: ProjectStore
+    let label: String
+    @Binding var meters: Double
+    var body: some View {
+        let u = CableLengths.unit(store.project.settings.units)
+        NumberField(label: label, value: Binding(get: { (meters / u * 100).rounded() / 100 }, set: { meters = $0 * u }), unit: u == 1 ? "m" : "ft")
+    }
+}
+
 struct IntField: View {
     let label: String
     @Binding var value: Int
@@ -160,7 +182,7 @@ struct ProjectInspector: View {
             Section("Totals") {
                 LabeledContent("Panels", value: t.panels.formatted())
                 LabeledContent("Pixels", value: F.mp(t.pixels))
-                LabeledContent("Weight", value: F.weight(t.kg))
+                LabeledContent("Weight", value: F.weight(t.kg, store.project.settings.units))
                 LabeledContent("Power max / typical", value: "\(F.kw(t.wMax)) / \(F.kw(t.wAvg))")
                 LabeledContent("Heat (typical)", value: "\(Int(t.btuPerHour).formatted()) BTU/h")
                 LabeledContent("Data runs", value: "\(t.dataRuns)")
@@ -219,7 +241,7 @@ struct WallInspector: View {
                 IntField(label: "Columns", value: $wall.cols, range: 1...400, stepper: true)
                 IntField(label: "Rows", value: $wall.rows, range: 1...200, stepper: true)
                 Picker("Rigging", selection: $wall.rigging) { ForEach(Rigging.allCases) { Text($0.label).tag($0) } }
-                NumberField(label: "Extra per panel", value: $wall.extraKgPerPanel, unit: "kg")
+                WeightField(label: "Extra per panel", kg: $wall.extraKgPerPanel)
             } header: { Text("Wall") } footer: { Text("Extra weight covers frames, bumpers and curve blocks. Rigging sets where auto-wiring starts.") }
 
             Section {
@@ -247,7 +269,7 @@ struct WallInspector: View {
                     LabeledContent("Size", value: "\(F.length(wr.widthM, units)) × \(F.length(wr.heightM, units))")
                     LabeledContent("Resolution", value: "\(wr.resW) × \(wr.resH)")
                     LabeledContent("Panels", value: "\(wr.panelCount)\(wall.disabled.isEmpty ? "" : " (\(wall.disabled.count) removed)")")
-                    LabeledContent("Weight", value: F.weight(wr.kg) + (wall.rigKg > 0 ? " (\(F.weight(wall.rigKg)) rigging)" : ""))
+                    LabeledContent("Weight", value: F.weight(wr.kg, store.project.settings.units) + (wall.rigKg > 0 ? " (\(F.weight(wall.rigKg, store.project.settings.units)) rigging)" : ""))
                     LabeledContent("Power max / typical", value: "\(F.kw(wr.wMax)) / \(F.kw(wr.wAvg))")
                     LabeledContent("Data", value: "\(wr.dataRuns.count) ports · ≤\(wr.dataCap) per port")
                     LabeledContent("Power", value: "\(wr.powerRuns.count) circuits · ≤\(wr.powerCap) per circuit" + (wr.fer > 1 ? " · \(wr.fer)-fer, ≤\(wr.legCap)/chain" : ""))
@@ -283,9 +305,9 @@ struct WallInspector: View {
                     NumberField(label: a.edge == .top ? "Tilt" : "Corner angle", value: Binding(get: { a.angle }, set: { wall.attach?.angle = $0 }), unit: "°")
                     NumberField(label: a.edge == .top ? "Column offset" : "Height offset", value: Binding(get: { a.offset }, set: { wall.attach?.offset = $0 }), unit: a.edge == .top ? "cols" : "m")
                 } else {
-                    NumberField(label: "X", value: $wall.position.x, unit: "m")
-                    NumberField(label: "Y (height)", value: $wall.position.y, unit: "m")
-                    NumberField(label: "Z (depth)", value: $wall.position.z, unit: "m")
+                    DistanceField(label: "X", meters: $wall.position.x)
+                    DistanceField(label: "Y (height)", meters: $wall.position.y)
+                    DistanceField(label: "Z (depth)", meters: $wall.position.z)
                     NumberField(label: "Yaw", value: $wall.yaw, unit: "°")
                     NumberField(label: "Pitch", value: $wall.pitch, unit: "°")
                     NumberField(label: "Roll", value: $wall.roll, unit: "°")
@@ -312,10 +334,10 @@ struct WallInspector: View {
                 LabeledContent("Curve to radius") {
                     HStack(spacing: 4) {
                         CommitField(label: "Radius", value: $radius).labelsHidden().multilineTextAlignment(.trailing).frame(maxWidth: 60)
-                        Text("m").foregroundStyle(.secondary)
+                        Text(units == .metric ? "m" : "ft").foregroundStyle(.secondary)
                         Button("Apply") {
                             if let spec, radius > 0 {
-                                let a = (Geometry.angle(forRadius: radius, panelWidth: spec.size.w) * 100).rounded() / 100
+                                let a = (Geometry.angle(forRadius: radius * CableLengths.unit(units), panelWidth: spec.size.w) * 100).rounded() / 100
                                 wall.colAngles = wall.colAngles.map { _ in a }
                             }
                         }
@@ -776,7 +798,7 @@ struct PanelTypeInspector: View {
                 LabeledContent("Pitch", value: String(format: "%.2f mm", type.spec.mmW / Double(max(1, type.spec.pxW))))
             }
             Section("Weight & Power") {
-                NumberField(label: "Weight", value: $type.spec.kg, unit: "kg")
+                WeightField(label: "Weight", kg: $type.spec.kg)
                 NumberField(label: "Max power", value: $type.spec.wMax, unit: "W")
                 NumberField(label: "Typical power", value: $type.spec.wAvg, unit: "W")
                 ForEach(CircuitVoltage.allCases) { v in
@@ -818,7 +840,7 @@ struct RigItemRow: View {
             IntField(label: "Every", value: $item.every, unit: "columns", range: 1...100, stepper: true)
                 .disabled(item.columns != nil)
             IntField(label: "Per point", value: $item.perPoint, unit: "pcs", range: 1...20, stepper: true)
-            NumberField(label: "Weight each", value: $item.kg, unit: "kg")
+            WeightField(label: "Weight each", kg: $item.kg)
             LabeledContent("Columns") {
                 TextField("Columns", text: $columnsText, prompt: Text("Auto"))
                     .labelsHidden()

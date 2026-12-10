@@ -9,7 +9,7 @@ enum F {
         let ft = Int(inches / 12)
         return String(format: "%d′ %.1f″", ft, inches - Double(ft) * 12)
     }
-    static func weight(_ kg: Double) -> String { "\(Int((kg * 2.20462).rounded()).formatted()) lb / \(Int(kg.rounded()).formatted()) kg" }
+    static func weight(_ kg: Double, _ u: UnitSystem) -> String { fmtWeight(kg, u) }
     static func kw(_ w: Double) -> String { String(format: "%.2f kW", w / 1000) }
     static func mp(_ px: Int) -> String { String(format: "%.2f MP", Double(px) / 1e6) }
     static func amps(_ a: Double) -> String { String(format: "%.1f A", a) }
