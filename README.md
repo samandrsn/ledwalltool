@@ -16,9 +16,17 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
-<p align="center"><b>Version 1.3.1</b>: rigging hardware, splitting a wall inside one canvas, feet and pounds everywhere, and the NovaStar H5. <a href="#whats-new-in-131">See what's new</a>.</p>
+<p align="center"><b>Version 1.3.2</b>: a clear 0, 0, 0 point in the 3D view, so you can tell what positions are measured from. <a href="#whats-new-in-132">See what's new</a>.</p>
 
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
+
+## What's new in 1.3.2
+
+### Where 3D positions are measured from
+
+The 3D view now marks **0, 0, 0** on the floor, with arrows for **X** (to the audience's right), **Y** (up) and **Z** (toward the audience). Every position in the app is measured from that point. Select a wall and a yellow **Position point** dot shows the corner its X / Y / Z refer to: the bottom-left front corner, as seen from the audience. Gear is measured to the center of its base.
+
+The position fields now read **Across (X)**, **Height (Y)** and **Downstage (Z)** for both walls and gear, with a note under them saying where they're measured from. The floor grid is in 1 ft squares when the project is in feet (1 m in metric), with a brighter line every 10 ft (5 m) and through 0, 0, 0. See [3D View and Equipment](docs/3d-and-equipment.md#where-positions-are-measured-from).
 
 ## What's new in 1.3.1
 
@@ -235,6 +243,10 @@ cd Packages/WallKit && swift test
 - NovaLCT and Brompton Tessera project export isn't in yet: both formats are undocumented and need sample files to build against.
 
 ## To be added based off of feedback
+
+Done in 1.3.2:
+
+- ~~Show what the 3D measurements are referenced from.~~
 
 Done in 1.3.1:
 

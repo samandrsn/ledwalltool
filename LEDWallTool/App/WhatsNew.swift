@@ -12,19 +12,13 @@ enum WhatsNew {
         var id: String { title }
     }
 
-    static let version = "1.3.1"
+    static let version = "1.3.2"
 
     static let notes: [Note] = [
-        Note(icon: "square.stack.3d.up", title: "Rigging hardware",
-             text: "Add ground stack bases, bumpers or braces to a wall. They're counted in the parts list, added to the weight, and tagged on the Structure layer and drawings."),
-        Note(icon: "rectangle.split.2x1", title: "Split a wall inside one canvas",
-             text: "Split Wall ▸ Inside One Canvas keeps the pieces on the same processor, each at its own spot on the canvas."),
-        Note(icon: "ruler", title: "Feet and pounds everywhere",
-             text: "With Feet / pounds picked in Project Settings, weights and 3D positions use them too, including the fields you type in."),
-        Note(icon: "cpu", title: "NovaStar H5",
-             text: "Each H5 sending card is its own processor: H_20xRJ45, H_16xRJ45+2xfiber and H_4xfiber."),
-        Note(icon: "doc", title: "Open from Finder",
-             text: "Double-click a .ledwall file, or drop it on the Dock icon, to open it."),
+        Note(icon: "scope", title: "See where positions are measured from",
+             text: "The 3D view marks 0, 0, 0 on the floor, with arrows for X, Y and Z. Select a wall to see the corner its position refers to."),
+        Note(icon: "square.grid.3x3", title: "Clearer position fields",
+             text: "Across (X), Height (Y) and Downstage (Z) for walls and gear, and the floor grid is in feet when the project is."),
     ]
 
     private static let seenKey = "whatsNewSeen"
