@@ -182,6 +182,7 @@ struct AppInfoCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About LED Wall Tool") { openWindow(id: "about") }
+            Button("What's New in \(WhatsNew.version)") { openWindow(id: "whatsnew") }
             Button("Check for Updates…") { UpdateChecker.shared.check(userInitiated: true) }
         }
     }

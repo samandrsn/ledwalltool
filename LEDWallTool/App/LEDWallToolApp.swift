@@ -60,6 +60,9 @@ struct LEDWallToolApp: App {
         Window("About LED Wall Tool", id: "about") { AboutView() }
             .windowResizability(.contentSize)
             .windowStyle(.hiddenTitleBar)
+        Window("What's New", id: "whatsnew") { WhatsNewView() }
+            .windowResizability(.contentSize)
+            .windowStyle(.hiddenTitleBar)
     }
 }
 
@@ -90,6 +93,8 @@ struct ContentView: View {
     /// First launch (or new disclaimer wording): show the disclaimer. Skipped in the `-demo` screenshot mode.
     @State private var needsDisclaimer = !UserDefaults.standard.bool(forKey: "demo")
         && UserDefaults.standard.integer(forKey: "acceptedDisclaimer") < AppInfo.disclaimerVersion
+    /// After an update (or first launch, once the disclaimer's accepted): what's new in this version.
+    @State private var showWhatsNew = false
 
     var body: some View {
         NavigationSplitView {
@@ -157,14 +162,16 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .showProjectSettings)) { _ in selection = .project; showInspector = true }
         .onAppear(perform: applyLaunchArguments)
         .onAppear { UpdateChecker.shared.checkIfDue() }
+        .onAppear { if !needsDisclaimer && WhatsNew.isDue { showWhatsNew = true } }
         .sheet(isPresented: $store.showExport) { ExportView().environmentObject(store) }
         .sheet(isPresented: $store.showLabels) { LabelsView().environmentObject(store) }
-        .sheet(isPresented: $needsDisclaimer) {
+        .sheet(isPresented: $needsDisclaimer, onDismiss: { if WhatsNew.isDue { showWhatsNew = true } }) {
             DisclaimerSheet {
                 UserDefaults.standard.set(AppInfo.disclaimerVersion, forKey: "acceptedDisclaimer")
                 needsDisclaimer = false
             }
         }
+        .sheet(isPresented: $showWhatsNew) { WhatsNewView { showWhatsNew = false } }
     }
 }
 

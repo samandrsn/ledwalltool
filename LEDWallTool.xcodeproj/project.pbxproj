@@ -19,6 +19,7 @@
 		6C0B39821E9D05E60DEA5243 /* ResourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCD02C0F37535FAE7F549A5 /* ResourcesView.swift */; };
 		72ADE75F6797FF3F15BCEEB7 /* LabelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F73EC589A917F98AF77D46BF /* LabelsView.swift */; };
 		7AFE1409E8CC18EC05FB6DF2 /* MyPanels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B19396A540C154CC797FC9D0 /* MyPanels.swift */; };
+		8AF700D52885B718EA0A6B56 /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DD4644C5FE50629AAB677EE /* WhatsNew.swift */; };
 		8B7E327FD85AFA7E46E31AEE /* SceneBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A7EF5128AB81BB5100B86A /* SceneBuilder.swift */; };
 		972BFC1521B46EA89130E272 /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50029BDFAF66E90615601E1E /* Format.swift */; };
 		98F58882A7100F69C4E77389 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F171A6F53E50A46AA3ECDE45 /* FlowLayout.swift */; };
@@ -47,6 +48,7 @@
 		733402FE6E0D6D7BAAA354A9 /* WallKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WallKit; path = Packages/WallKit; sourceTree = SOURCE_ROOT; };
 		73A5B00E7CCD2165DDE28370 /* CompView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompView.swift; sourceTree = "<group>"; };
 		889C85C597CDF94E6584DE8E /* PixelMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PixelMapView.swift; sourceTree = "<group>"; };
+		8DD4644C5FE50629AAB677EE /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
 		9981DEF544A0BDF853878BF1 /* Exporters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exporters.swift; sourceTree = "<group>"; };
 		A9A7EF5128AB81BB5100B86A /* SceneBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneBuilder.swift; sourceTree = "<group>"; };
 		B19396A540C154CC797FC9D0 /* MyPanels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyPanels.swift; sourceTree = "<group>"; };
@@ -102,6 +104,7 @@
 				2D487308F87E33EC692B183E /* LEDWallToolApp.swift */,
 				B19396A540C154CC797FC9D0 /* MyPanels.swift */,
 				69605DE6021EE51851C978DD /* ProjectStore.swift */,
+				8DD4644C5FE50629AAB677EE /* WhatsNew.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -258,6 +261,7 @@
 				41237639996A127170998DFE /* SceneView.swift in Sources */,
 				633956E4CE4D9D994A91EB45 /* SceneWorkspace.swift in Sources */,
 				6678D34E01331A66D8C9F8EB /* SidebarView.swift in Sources */,
+				8AF700D52885B718EA0A6B56 /* WhatsNew.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

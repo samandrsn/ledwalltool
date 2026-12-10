@@ -16,9 +16,29 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
-<p align="center"><b>Version 1.3</b>: cable labels, a rebuilt 3D view with gear you can place, and cable lengths. <a href="#whats-new-in-13">See what's new</a>.</p>
+<p align="center"><b>Version 1.3.1</b>: rigging hardware, splitting a wall inside one canvas, feet and pounds everywhere, and the NovaStar H5. <a href="#whats-new-in-131">See what's new</a>.</p>
 
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
+
+## What's new in 1.3.1
+
+### Rigging hardware
+
+Each wall has a **Rigging Hardware** section in the inspector for ground stack bases, flying bumpers, braces and the like. Give it a name, how often it repeats (one every so many columns, always including both ends), how many pieces per spot and the weight, or type the exact columns. The count goes in the parts list, the weight goes into the wall and show totals, and every attach point gets a lettered tag on the bottom row (ground stacked) or top row (flown) in the 2D map's Structure layer and on the Structure & Build drawings.
+
+### Split a wall inside one canvas
+
+**Split Wall ▸ Inside One Canvas** cuts a wall into 2–4 pieces that stay on the same processor, each at its own spot on the canvas. Handy when a tall wall like 1200×2880 doesn't fit a 2160 canvas but the processor has the pixels. Data, ports and paperwork still treat it as one wall.
+
+### Feet and pounds everywhere
+
+With **Feet / pounds** picked in Project Settings, weights show in pounds and you type them in pounds (panel weight, extra per panel, rigging), and wall and room positions in the 3D inspector are in feet. Drawings and the parts list follow along too. Panel sizes stay in mm, since that's what the spec sheets use.
+
+### Also
+
+- NovaStar H5, one entry per sending card: H_20xRJ45, H_16xRJ45+2xfiber and H_4xfiber.
+- Double-clicking a `.ledwall` file in Finder (or dropping it on the Dock icon) opens it.
+- A **What's New** window after each update, and any time from **LED Wall Tool ▸ What's New**.
 
 ## What's new in 1.3
 
@@ -215,6 +235,12 @@ cd Packages/WallKit && swift test
 - NovaLCT and Brompton Tessera project export isn't in yet: both formats are undocumented and need sample files to build against.
 
 ## To be added based off of feedback
+
+Done in 1.3.1:
+
+- ~~Split walls inside a single processor's canvas.~~
+- ~~Rigging: how much ground support to pull and which panels it attaches to.~~
+- ~~Imperial units in the 3D view and sidebar instead of kg.~~
 
 Done in 1.3:
 
