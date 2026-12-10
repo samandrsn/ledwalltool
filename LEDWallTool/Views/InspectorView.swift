@@ -826,6 +826,7 @@ extension String {
 
 /// One piece of rigging hardware in the wall inspector.
 struct RigItemRow: View {
+    @EnvironmentObject private var store: ProjectStore
     @Binding var item: RigItem
     let wall: Wall
     let onDelete: () -> Void
@@ -846,8 +847,13 @@ struct RigItemRow: View {
                     .labelsHidden()
                     .onSubmit(commitColumns)
             }
-            Text("\(item.quantity(wall)) pcs at C" + item.attachColumns(wall).map { "\($0 + 1)" }.joined(separator: ", C"))
+            Text("\(item.quantity(wall)) pcs at C" + item.attachColumns(wall).map { "\($0 + 1)" }.joined(separator: ", C")
+                 + (item.kg > 0 ? " · \(F.weight(Double(item.quantity(wall)) * item.kg, store.project.settings.units)) total" : ""))
                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            if item.kg <= 0 {
+                Label("Set a weight each to add it to the wall's weight.", systemImage: "scalemass")
+                    .font(.caption).foregroundStyle(.orange)
+            }
         }
         .padding(.vertical, 2)
         .onAppear(perform: syncColumns)

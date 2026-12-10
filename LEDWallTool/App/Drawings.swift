@@ -670,7 +670,8 @@ enum Drawings {
         // Per-column weight (for rigging / floor loads)
         for c in 0..<wall.cols {
             let n = (0..<wall.rows).filter { wall.isEnabled(Cell(c, $0)) }.count
-            let kg = Double(n) * kgPer
+            // Plus rigging hardware attached at this column.
+            let kg = Double(n) * kgPer + wall.rigItems.filter { $0.attachColumns(wall).contains(c) }.reduce(0) { $0 + Double(max(1, $1.perPoint)) * $1.kg }
             s.text(fmtWeight(kg, units), CGPoint(x: g.rect(Cell(c, 0)).midX, y: g.oy + g.height + 9 * k), 6 * k, color: .darkGray, align: .center)
         }
         let rigY = wall.rigging == .flown ? g.oy - 16 * k : g.oy + g.height + 1 * k

@@ -326,7 +326,7 @@ public enum Schedules {
                 else { rig.append((it.name, it.kg, it.quantity(w))) }
             }
         }
-        for r in rig { lines.append(BOMLine(category: "Rigging", item: r.name, qty: r.qty, spares: 0, note: r.kg > 0 ? "\(fmtWeight(r.kg, p.settings.units)) each" : "")) }
+        for r in rig { lines.append(BOMLine(category: "Rigging", item: r.name, qty: r.qty, spares: 0, note: r.kg > 0 ? "\(fmtWeight(r.kg, p.settings.units)) each, \(fmtWeight(r.kg * Double(r.qty), p.settings.units)) total" : "No weight set")) }
         let procIDs = Set(walls.flatMap(\.processorIDs))
         var models: [String: Int] = [:]
         var distros: [String: Int] = [:]
