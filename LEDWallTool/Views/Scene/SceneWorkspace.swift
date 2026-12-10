@@ -173,9 +173,9 @@ struct RoomControls: View {
                     Text("Meters").tag(1.0); Text("Centimeters").tag(0.01); Text("Millimeters").tag(0.001)
                     Text("Inches").tag(0.0254); Text("Feet").tag(0.3048)
                 }
-                NumberField(label: "Offset X", value: b.offset.x, unit: "m")
-                NumberField(label: "Offset Y", value: b.offset.y, unit: "m")
-                NumberField(label: "Offset Z", value: b.offset.z, unit: "m")
+                DistanceField(label: "Offset X", meters: b.offset.x)
+                DistanceField(label: "Offset Y", meters: b.offset.y)
+                DistanceField(label: "Offset Z", meters: b.offset.z)
                 NumberField(label: "Rotation", value: b.rotY, unit: "°")
                 LabeledContent("Opacity") { Slider(value: b.opacity, in: 0.05...1) }
                 Toggle("Show room", isOn: b.visible)

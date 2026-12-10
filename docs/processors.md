@@ -9,10 +9,12 @@ Processors are numbered **1, 2, 3…**. Distribution units are lettered per proc
 | Vendor | Models |
 |---|---|
 | Brompton | Tessera SX40 with XD distros, S8, S4 |
-| Novastar | VX4S, VX6s, VX400 Pro, VX600 Pro, VX1000 Pro, VX2000 Pro, VX16s, NovaPro UHD, NovaPro UHD Jr, COEX MX20, MX30, MX40 Pro |
+| Novastar | VX4S, VX6s, VX400 Pro, VX600 Pro, VX1000 Pro, VX2000 Pro, VX16s, NovaPro UHD, NovaPro UHD Jr, COEX MX20, MX30, MX40 Pro, H5 (H_20xRJ45, H_16xRJ45+2xfiber or H_4xfiber sending card) |
 | Colorlight | X2, X4e, X8m, X16, Z6 PRO-G2 (fiber, 2 main + 2 backup) |
 | Artfox | V-WiFi240s (4 ports, sending card built in), VP6-4K, VP10-4K |
 | Your own | Any processor, as a processor profile |
+
+The **H5** is modular, so each LED sending card is its own processor: H_20xRJ45 (20 ports, 13.0 M pixels), H_16xRJ45+2xfiber (16 ports and 2 OPT, 10.4 M) and H_4xfiber (4 OPT, 20.8 M, shown as 32 ports). Ports carry 650,000 px at 8-bit and 320,000 at 10-bit. The H_4xfiber card's copy and backup modes aren't modeled.
 
 Colorlight figures use 655,360 px per Gigabit port at 60 Hz, 8-bit. The Z6 PRO-G2's 8.8 million pixel total is from Colorlight's site; the X-series totals come from distributor spec tables, so check them against your unit's spec sheet or make a processor profile with the exact numbers.
 
@@ -61,7 +63,9 @@ Each section:
 - uses its own processor's port limit and port names (1A-…, 2A-…, 3A-…)
 - gets its own spot on that processor's input canvas, placed in the first free space
 
-For a quick even split, use **Split Across Processors** in the wall inspector (left/right into 2–4, or top/bottom into 2–3). Each section then has its own processor, canvas position and **Return to Main Processor** button in the inspector.
+For a quick even split, use **Split Wall** in the wall inspector (left/right into 2–4, or top/bottom into 2–3). Each section then has its own processor, canvas position and **Return to Main Processor** button in the inspector.
+
+If a wall is too tall or wide for the canvas but the processor has the pixels, use **Split Wall ▸ Inside One Canvas** instead. The pieces stay on the same processor and each gets its own spot on the canvas, the way you'd map it in the processor. Wiring, ports and paperwork still treat it as one wall. **Merge Back Into S1** puts a piece back.
 
 You can also right-click a data run in the bottom bar and choose **Move Run to Processor**.
 

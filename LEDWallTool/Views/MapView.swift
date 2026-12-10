@@ -406,6 +406,25 @@ struct MapView: View {
             }
         }
 
+        // Rigging hardware: a lettered tag on each attach column (A = first piece in the inspector).
+        if layer == .structure {
+            let rig = wall.rigItems.filter { $0.quantity(wall) > 0 }
+            let row = wall.rigging == .flown ? wall.rows - 1 : 0
+            for (i, it) in rig.enumerated() {
+                let letter = String(UnicodeScalar(UInt8(65 + i % 26)))
+                for c in it.attachColumns(wall) {
+                    let rect = L.rect(Cell(c, row))
+                    let w = max(12, fs * 1.4), h = max(11, fs * 1.25)
+                    let cx = rect.midX + (CGFloat(i) - CGFloat(rig.count - 1) / 2) * (w + 2)
+                    let cy = wall.rigging == .flown ? rect.minY + h * 0.7 : rect.maxY - h * 0.7
+                    let box = CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h)
+                    ctx.fill(Path(roundedRect: box, cornerRadius: 2.5), with: .color(Color(red: 0.12, green: 0.27, blue: 0.55)))
+                    ctx.stroke(Path(roundedRect: box, cornerRadius: 2.5), with: .color(.white.opacity(0.8)), lineWidth: 0.8)
+                    ctx.draw(Text(letter).font(.system(size: h * 0.7, weight: .bold)).foregroundColor(.white), at: CGPoint(x: cx, y: cy))
+                }
+            }
+        }
+
         // Hinge tags
         for (i, a) in wall.colAngles.enumerated() where a != 0 || layer == .structure { hingeTag(ctx, L.colHingeRect(i), a) }
         for (i, a) in wall.rowAngles.enumerated() where a != 0 || layer == .structure { hingeTag(ctx, L.rowHingeRect(i), a) }

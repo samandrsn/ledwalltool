@@ -118,6 +118,15 @@ final class ProjectStore: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.ledWallProject, .json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        load(url)
+    }
+
+    func openFile(_ url: URL) {
+        guard confirmDiscard() else { return }
+        load(url)
+    }
+
+    private func load(_ url: URL) {
         do { replace(try JSONDecoder().decode(LEDProject.self, from: Data(contentsOf: url)), url: url) }
         catch { alert("Couldn't open \(url.lastPathComponent)", error.localizedDescription) }
     }
@@ -390,7 +399,8 @@ final class ProjectStore: ObservableObject {
     }
 
     /// Splits a wall evenly between its processor and `count - 1` more (reusing other processors, then adding new ones).
-    func splitWall(_ id: UUID, into count: Int, axis: SplitAxis) {
+    /// With `sameProcessor`, every piece stays on the wall's own processor and just gets its own spot on the canvas.
+    func splitWall(_ id: UUID, into count: Int, axis: SplitAxis, sameProcessor: Bool = false) {
         guard var w = project.walls.first(where: { $0.id == id }) else { return }
         let n = axis == .columns ? w.cols : w.rows
         let count = max(1, min(count, n))
@@ -401,7 +411,7 @@ final class ProjectStore: ObservableObject {
         if w.processorID == nil { w.processorID = project.processors.first?.id }
         var zones: [WallZone] = []
         for k in 1..<count {
-            let pid = pool.isEmpty ? addProcessor() : pool.removeFirst()
+            let pid = sameProcessor ? w.processorID : (pool.isEmpty ? addProcessor() : pool.removeFirst())
             let lo = Int((Double(n) * Double(k) / Double(count)).rounded()), hi = Int((Double(n) * Double(k + 1) / Double(count)).rounded())
             var cells = Set<Cell>()
             for a in lo..<hi { for b in 0..<(axis == .columns ? w.rows : w.cols) { cells.insert(axis == .columns ? Cell(a, b) : Cell(b, a)) } }

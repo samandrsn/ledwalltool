@@ -317,8 +317,16 @@ public enum Schedules {
         for w in walls { if let id = p.panelType(w.panelTypeID)?.id { byType[id, default: 0] += w.panelCount } }
         for t in p.panelTypes where byType[t.id] != nil {
             let n = byType[t.id]!
-            lines.append(BOMLine(category: "LED", item: "\(t.spec.mfr) \(t.spec.name)", qty: n, spares: spares(n), note: "\(t.spec.pxW)×\(t.spec.pxH) px, \(fmt(t.spec.kg)) kg"))
+            lines.append(BOMLine(category: "LED", item: "\(t.spec.mfr) \(t.spec.name)", qty: n, spares: spares(n), note: "\(t.spec.pxW)×\(t.spec.pxH) px, \(fmtWeight(t.spec.kg, p.settings.units))"))
         }
+        var rig: [(name: String, kg: Double, qty: Int)] = []
+        for w in walls {
+            for it in w.rigItems where !it.name.trimmingCharacters(in: .whitespaces).isEmpty && it.quantity(w) > 0 {
+                if let i = rig.firstIndex(where: { $0.name == it.name && $0.kg == it.kg }) { rig[i].qty += it.quantity(w) }
+                else { rig.append((it.name, it.kg, it.quantity(w))) }
+            }
+        }
+        for r in rig { lines.append(BOMLine(category: "Rigging", item: r.name, qty: r.qty, spares: 0, note: r.kg > 0 ? "\(fmtWeight(r.kg, p.settings.units)) each" : "")) }
         let procIDs = Set(walls.flatMap(\.processorIDs))
         var models: [String: Int] = [:]
         var distros: [String: Int] = [:]

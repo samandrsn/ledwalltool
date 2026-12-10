@@ -11,6 +11,8 @@ struct LEDWallToolApp: App {
                 .environmentObject(store)
                 .frame(minWidth: 1040, minHeight: 680)
                 .preferredColorScheme(.dark)
+                .onOpenURL { url in if url.isFileURL { store.openFile(url) } }
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])   // open files in this window, not a new one
         }
         .defaultSize(width: 1520, height: 940)
         .commands {
@@ -58,6 +60,9 @@ struct LEDWallToolApp: App {
         Window("About LED Wall Tool", id: "about") { AboutView() }
             .windowResizability(.contentSize)
             .windowStyle(.hiddenTitleBar)
+        Window("What's New", id: "whatsnew") { WhatsNewView() }
+            .windowResizability(.contentSize)
+            .windowStyle(.hiddenTitleBar)
     }
 }
 
@@ -88,6 +93,8 @@ struct ContentView: View {
     /// First launch (or new disclaimer wording): show the disclaimer. Skipped in the `-demo` screenshot mode.
     @State private var needsDisclaimer = !UserDefaults.standard.bool(forKey: "demo")
         && UserDefaults.standard.integer(forKey: "acceptedDisclaimer") < AppInfo.disclaimerVersion
+    /// After an update (or first launch, once the disclaimer's accepted): what's new in this version.
+    @State private var showWhatsNew = false
 
     var body: some View {
         NavigationSplitView {
@@ -155,14 +162,16 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .showProjectSettings)) { _ in selection = .project; showInspector = true }
         .onAppear(perform: applyLaunchArguments)
         .onAppear { UpdateChecker.shared.checkIfDue() }
+        .onAppear { if !needsDisclaimer && WhatsNew.isDue { showWhatsNew = true } }
         .sheet(isPresented: $store.showExport) { ExportView().environmentObject(store) }
         .sheet(isPresented: $store.showLabels) { LabelsView().environmentObject(store) }
-        .sheet(isPresented: $needsDisclaimer) {
+        .sheet(isPresented: $needsDisclaimer, onDismiss: { if WhatsNew.isDue { showWhatsNew = true } }) {
             DisclaimerSheet {
                 UserDefaults.standard.set(AppInfo.disclaimerVersion, forKey: "acceptedDisclaimer")
                 needsDisclaimer = false
             }
         }
+        .sheet(isPresented: $showWhatsNew) { WhatsNewView { showWhatsNew = false } }
     }
 }
 
@@ -204,7 +213,7 @@ struct StatusBar: View {
             HStack(spacing: 18) {
                 stat("Panels", t.panels.formatted())
                 stat("Pixels", F.mp(t.pixels))
-                stat("Weight", F.weight(t.kg))
+                stat("Weight", F.weight(t.kg, s.units))
                 stat("Max", F.kw(t.wMax))
                 stat("Typ", F.kw(t.wAvg))
                 stat("@ \(Int(s.voltage.volts)) V", F.amps(t.wMax / s.voltage.volts))
@@ -216,7 +225,7 @@ struct StatusBar: View {
             }
             HStack(spacing: 14) {
                 stat("Panels", t.panels.formatted())
-                stat("Weight", F.weight(t.kg))
+                stat("Weight", F.weight(t.kg, s.units))
                 stat("Max", F.kw(t.wMax))
                 stat("@ \(Int(s.voltage.volts)) V", F.amps(t.wMax / s.voltage.volts))
                 stat("Circuits", "\(t.circuits)")

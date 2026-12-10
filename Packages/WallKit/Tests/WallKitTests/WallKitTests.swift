@@ -132,6 +132,51 @@ final class WallKitTests: XCTestCase {
         XCTAssertTrue(Analysis.analyze(p).issues.contains { $0.message.contains("crosses") })
     }
 
+    func testWallSplitInsideOneCanvas() {
+        var p = LEDProject.starter()
+        let proc = p.processors[0]
+        p.walls[0].cols = 6; p.walls[0].rows = 15                     // 1152 x 2880, too tall for a 2160 canvas
+        var top = WallZone(processorID: proc.id, cells: Set((0..<6).flatMap { c in (8..<15).map { Cell(c, $0) } }))
+        top.canvasX = 1152
+        p.walls[0].zones = [top]
+        let wall = p.walls[0]
+        XCTAssertEqual(wall.feeds.count, 2)
+        XCTAssertEqual(wall.processorIDs, [proc.id])
+        let rep = Analysis.analyze(p)
+        let wr = rep.walls[wall.id]!
+        XCTAssertEqual(rep.processors[proc.id]!.slots.map(\.x).sorted(), [0, 1152])
+        XCTAssertEqual(rep.processors[proc.id]!.pixelsUsed, wr.pixels)
+        for r in wr.dataRuns { XCTAssertTrue(r.cells.allSatisfy { wall.feedIndex($0) == r.feed }) }
+        XCTAssertFalse(rep.issues.contains { $0.level == .error }, "\(rep.issues.map(\.message))")
+
+        // Changing the wall's processor takes the canvas pieces with it.
+        let other = Processor(index: 1)
+        p.processors.append(other)
+        p.walls[0].setMainProcessor(other.id)
+        XCTAssertEqual(p.walls[0].processorIDs, [other.id])
+    }
+
+    func testRiggingHardwareCounts() {
+        var p = LEDProject.starter()                                  // 16 x 8
+        let before = Analysis.analyze(p).walls[p.walls[0].id]!.kg
+        p.walls[0].rigHardware = [RigItem(name: "Ground stack base", every: 3, perPoint: 1, kg: 20),
+                                  RigItem(name: "Brace", every: 3, perPoint: 2, kg: 5)]
+        let wall = p.walls[0]
+        // Every third column plus the last one: C1, C4, C7, C10, C13, C16.
+        XCTAssertEqual(wall.rigItems[0].attachColumns(wall), [0, 3, 6, 9, 12, 15])
+        XCTAssertEqual(wall.rigItems[1].quantity(wall), 12)
+        let rep = Analysis.analyze(p)
+        XCTAssertEqual(rep.walls[wall.id]!.kg, before + 6 * 20 + 12 * 5, accuracy: 0.001)
+        let bom = Schedules.bom(p, rep, walls: p.walls, sparesPercent: 10)
+        XCTAssertEqual(bom.first { $0.item == "Ground stack base" }?.qty, 6)
+        XCTAssertEqual(bom.first { $0.item == "Brace" }?.category, "Rigging")
+
+        // Hand-picked columns win, and columns with every panel removed are skipped.
+        p.walls[0].rigHardware![0].columns = [0, 7, 15]
+        for r in 0..<8 { p.walls[0].disabled.insert(Cell(7, r)) }
+        XCTAssertEqual(p.walls[0].rigItems[0].attachColumns(p.walls[0]), [0, 15])
+    }
+
     func testCompStageLayoutUnrollsHeadersAndWings() {
         var p = LEDProject.starter()
         let main = p.walls[0]                                         // 16×8 of 192 px → 3072×1536
@@ -297,6 +342,16 @@ final class WallKitTests: XCTestCase {
         let back = try JSONDecoder().decode(LEDProject.self, from: JSONEncoder().encode(p))
         XCTAssertEqual(back.servers[0].kind, .computer)
         XCTAssertEqual(Analysis.analyze(back).servers[p.servers[0].id]?.cells.count, 1)
+    }
+
+    func testNovastarH5Cards() {
+        let a = ProcessorModel.novaH5_20RJ45.spec, b = ProcessorModel.novaH5_16RJ45Fiber.spec, c = ProcessorModel.novaH5_4Fiber.spec
+        XCTAssertEqual([a.directPorts, b.directPorts, c.directPorts], [20, 16, 32])
+        XCTAssertEqual([a.maxPixels, b.maxPixels, c.maxPixels], [13_000_000, 10_400_000, 20_800_000])
+        XCTAssertFalse(a.hasOptical)
+        XCTAssertEqual(b.opticalPorts * b.portsPerOptical, b.directPorts)
+        XCTAssertEqual(c.opticalPorts * c.portsPerOptical, c.directPorts)
+        XCTAssertTrue(ProcessorModel.byVendor.first { $0.0 == "Novastar" }!.1.contains(.novaH5_4Fiber))
     }
 
     func testColorlightAndNewPanelsInCatalog() {
