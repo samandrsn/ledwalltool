@@ -5,6 +5,7 @@ enum AppInfo {
     static let repo = "samandrsn/ledwalltool"
     static let repoURL = URL(string: "https://github.com/\(repo)")!
     static let releasesURL = URL(string: "https://github.com/\(repo)/releases")!
+    static let coffeeURL = URL(string: "https://buymeacoffee.com/samandrsn")!
 
     static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0" }
     static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1" }
@@ -39,6 +40,7 @@ struct AboutView: View {
                 Button(updates.checking ? "Checking…" : "Check for Updates…") { updates.check(userInitiated: true) }
                     .disabled(updates.checking)
                 Link("GitHub", destination: AppInfo.repoURL)
+                Link("Buy Me a Coffee", destination: AppInfo.coffeeURL)
             }
             .padding(.top, 6)
             Divider().padding(.vertical, 6)
