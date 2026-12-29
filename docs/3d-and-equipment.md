@@ -11,6 +11,13 @@ The **3D** tab shows the whole set: every wall where it stands, plus the process
 - **Color:** show walls in their own colors, or color the panels by data run or power circuit.
 - **Show:** turn run paths, equipment, cable routes, length tags and the 1.8 m person for scale on or off.
 
+## Where positions are measured from
+
+Every X / Y / Z is measured from the **0, 0, 0** mark on the floor, shown with arrows: **X** (red) runs to the audience's right, **Y** (green) is up, and **Z** (blue) points toward the audience. The floor grid is in 1 m squares, or 1 ft squares when the project is in feet, with a brighter line every 5 m or 10 ft.
+
+- **Walls:** the position is the wall's bottom-left front corner as seen from the audience. Select a wall to see it as a yellow **Position point** dot.
+- **Gear:** the position is the center of its base.
+
 ## Equipment
 
 Processors, distros (XD, CVT and so on) and fiber converters appear by themselves for whatever the project uses:
