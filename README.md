@@ -273,6 +273,10 @@ Have a request? [Open an issue](../../issues).
 
 LED Wall Tool is a planning aid. Its figures come from manufacturer specs and the values you enter, and can be wrong, so check every result and have qualified people verify power, rigging and data before a show. It's provided "as is", and the authors aren't liable for any loss from using it, including lost wages, time, revenue or equipment. Read the full [disclaimer](DISCLAIMER.md).
 
+## Support
+
+If it's saved you some time, you can [buy me a coffee](https://buymeacoffee.com/samandrsn). Never expected, always appreciated.
+
 ## License
 
 LED Wall Tool is open source under the [MIT License](LICENSE). You're free to use it, change it and share it, including for paid work, as long as the copyright notice stays with it.
