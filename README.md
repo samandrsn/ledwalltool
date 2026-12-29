@@ -18,6 +18,8 @@
 
 <p align="center"><b>Version 1.3.2</b>: a clear 0, 0, 0 point in the 3D view, so you can tell what positions are measured from. <a href="#whats-new-in-132">See what's new</a>.</p>
 
+<p align="center">If it's saved you some time, you can <a href="https://buymeacoffee.com/samandrsn">buy me a coffee</a>. Never expected, always appreciated.</p>
+
 ![A curved center wall split across three processors, with auto-wired data runs](docs/images/app-data.png)
 
 ## What's new in 1.3.2
@@ -284,10 +286,6 @@ Have a request? [Open an issue](../../issues).
 ## Disclaimer
 
 LED Wall Tool is a planning aid. Its figures come from manufacturer specs and the values you enter, and can be wrong, so check every result and have qualified people verify power, rigging and data before a show. It's provided "as is", and the authors aren't liable for any loss from using it, including lost wages, time, revenue or equipment. Read the full [disclaimer](DISCLAIMER.md).
-
-## Support
-
-If it's saved you some time, you can [buy me a coffee](https://buymeacoffee.com/samandrsn). Never expected, always appreciated.
 
 ## License
 
